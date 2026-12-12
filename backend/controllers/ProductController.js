@@ -181,13 +181,7 @@ export const getProducts = async (req, res) => {
     }
     
     if (search) {
-      const safeSearch = String(search).slice(0, 80).replace(/[.*+?^\${}()|[\\]\\]/g, '\\    if (search) {
-      filter.$or = [
-        { title: { $regex: search, $options: 'i' } },
-        { category: { $regex: search, $options: 'i' } },
-        { brand: { $regex: search, $options: 'i' } }
-      ];
-    }');
+      const safeSearch = String(search).slice(0, 80).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       filter.$or = [
         { title: { $regex: safeSearch, $options: 'i' } },
         { category: { $regex: safeSearch, $options: 'i' } },
