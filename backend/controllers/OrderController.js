@@ -120,7 +120,8 @@ export const getUserOrders = async (req, res) => {
       },
     });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('API operation failed:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
 
@@ -146,7 +147,8 @@ export const getUserOrder = async (req, res) => {
 
     res.json({ success: true, data: obj });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('API operation failed:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
 
@@ -169,7 +171,8 @@ export const cancelUserOrder = async (req, res) => {
     await Order.findByIdAndDelete(order._id);
     res.json({ success: true, message: 'Order cancelled successfully' });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('API operation failed:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
 
@@ -212,7 +215,8 @@ export const reorderItems = async (req, res) => {
 
     res.status(201).json({ success: true, data: newOrder });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('API operation failed:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
 
@@ -234,7 +238,8 @@ export const getSellerOrders = async (req, res) => {
     });
     res.json({ success: true, data: filtered });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('API operation failed:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
 
@@ -267,7 +272,8 @@ export const updateOrderStatus = async (req, res) => {
     await order.save();
     res.json({ success: true, data: order });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('API operation failed:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
 
@@ -289,7 +295,8 @@ export const adminGetAllOrders = async (req, res) => {
 
     res.json({ success: true, data: enriched });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('API operation failed:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
 
@@ -313,7 +320,8 @@ export const adminGetOrder = async (req, res) => {
 
     res.json({ success: true, data: { ...obj, items: itemsEnriched } });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('API operation failed:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
 
@@ -332,7 +340,8 @@ export const adminUpdateOrderStatus = async (req, res) => {
 
     res.json({ success: true, data: order });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('API operation failed:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
 
@@ -351,7 +360,8 @@ export const adminUpdatePaymentStatus = async (req, res) => {
 
     res.json({ success: true, data: order });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('API operation failed:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
 
@@ -365,7 +375,8 @@ export const adminDeleteOrder = async (req, res) => {
 
     res.json({ success: true, message: 'Order deleted successfully' });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('API operation failed:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
 
@@ -393,7 +404,8 @@ export const sellerDeleteOrder = async (req, res) => {
 
     res.json({ success: true, message: 'Order deleted successfully' });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('API operation failed:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
 
@@ -420,7 +432,8 @@ export const sellerBulkDeleteOrders = async (req, res) => {
 
     res.json({ success: true, message: 'Orders deleted successfully' });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('API operation failed:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
 
@@ -435,6 +448,7 @@ export const adminBulkDeleteOrders = async (req, res) => {
     await Order.deleteMany({ _id: { $in: ids } });
     res.json({ success: true, message: 'Orders deleted successfully' });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('API operation failed:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
