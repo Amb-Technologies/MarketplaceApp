@@ -167,7 +167,8 @@ export const getProducts = async (req, res) => {
     if (category)    filter.category    = category;
     if (subCategory) filter.subCategory = subCategory;
     if (brand)       filter.brand       = brand;
-    if (req.user?.role !== 'admin') filter.published = true;
+    if (req.user?.role === 'seller') filter.seller = req.user.shopName;
+    else if (req.user?.role !== 'admin') filter.published = true;
     else if (published === 'true') filter.published = true;
     else if (published === 'false') filter.published = false;
     if (featured === 'true') filter.featured = true;
@@ -288,7 +289,8 @@ export const getBrandsByCategory = async (req, res) => {
 export const getProductById = async (req, res) => {
   try {
     const filter = { _id: req.params.id };
-    if (req.user?.role !== 'admin') filter.published = true;
+    if (req.user?.role === 'seller') filter.seller = req.user.shopName;
+    else if (req.user?.role !== 'admin') filter.published = true;
     const product = await Product.findOne(filter);
     if (!product) return res.status(404).json({ message: 'Product not found' });
     res.json(product);
