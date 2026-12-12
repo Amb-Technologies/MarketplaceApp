@@ -185,3 +185,10 @@ button:active:not(:disabled), [role="button"]:active { transform: scale(.975); }
     transition-duration: .01ms !important;
   }
 }
+
+.motion-card {
+  transition: transform .26s cubic-bezier(.2,.75,.25,1), box-shadow .26s ease, border-color .26s ease;
+  animation: vendo-card-enter .5s cubic-bezier(.2,.75,.25,1) both;
+}
+.motion-card:hover { transform: translateY(-3px); }
+@media (hover: none) { .motion-card:hover { transform: none; } }
