@@ -383,7 +383,7 @@ export default function Navbar() {
 
       {/* Mobile Menu */}
       {mobileOpen && (
-        <div className="lg:hidden bg-white border-b border-[#e5e7eb] shadow-lg">
+        <div className="lg:hidden bg-white border-b border-[#e5e7eb] shadow-lg motion-menu-enter">
           <div className="px-4 py-3">
             <form onSubmit={handleSearch} className="flex border border-[#d1d5db] rounded-full overflow-hidden mb-3">
               <input
