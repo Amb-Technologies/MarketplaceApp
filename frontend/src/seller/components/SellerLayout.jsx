@@ -54,7 +54,7 @@ export default function SellerLayout() {
               Seller Privacy Policy
             </a>
           </div>
-          <p className="mb-0 mt-2 text-[11px] text-[#2E294E]">© Active eCommerce CMS v10.8.0</p>
+          <p className="mb-0 mt-2 text-[11px] text-[#2E294E]">© Vendo. All rights reserved.</p>
         </div>
       </div>
     </div>
