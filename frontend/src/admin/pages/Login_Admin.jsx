@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
+import { VendoLogo, VendoArtwork } from '../../components/brand/VendoBrand'
 
 export default function Login_Admin() {
   const [showPass, setShowPass] = useState(false)
@@ -47,28 +48,16 @@ export default function Login_Admin() {
             <div className="bg-white shadow-none rounded-none border-0">
               <div className="flex flex-wrap">
 
-                {/* Left Side Image */}
-                <div className="w-full lg:w-1/2">
-                  <img
-                    src="https://demo.activeitzone.com/ecommerce_repo/public/uploads/all/2UA4vW1NAm5d7GHUmNdkW8Hrrd5NJEFSkBaEfPpg.webp"
-                    alt="Admin Login Page Image"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
+                {/* Vendo marketplace artwork */}
+                <div className="hidden w-full lg:block lg:w-1/2"><VendoArtwork className="min-h-[620px] rounded-none" /></div>
 
                 {/* Right Side */}
                 <div
                   className="w-full lg:w-1/2 p-[1.5rem] lg:p-[3rem] flex flex-col justify-center border border-[#e9e9ef]"
                   style={{ height: 'auto' }}
                 >
-                  {/* Site Icon */}
-                  <div className="w-[48px] h-[48px] mb-[1rem] mx-auto lg:mx-0">
-                    <img
-                      src="https://demo.activeitzone.com/ecommerce_repo/public/uploads/all/aJoc2n9sVxuGpMbB2Qf42Cjz9R2lxZ7Md3vMIbXy.svg"
-                      alt="Site Icon"
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
+                  {/* Vendo brand */}
+                  <div className="mb-4"><VendoLogo showTagline /></div>
 
                   {/* Titles */}
                   <div className="text-center lg:text-left">
@@ -76,7 +65,7 @@ export default function Login_Admin() {
                       className="text-[20px] font-bold"
                       style={{ color: '#1b84ff', textTransform: 'uppercase' }}
                     >
-                      Welcome to Active eCommerce CMS
+                      Welcome to Vendo
                     </h1>
                     <h5 className="text-[14px] font-normal text-[#292933]">Login to your account.</h5>
                   </div>
