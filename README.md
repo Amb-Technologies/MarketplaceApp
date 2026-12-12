@@ -523,6 +523,25 @@ npm run dev
 
 <img src="https://raw.githubusercontent.com/andreasbm/readme/master/assets/lines/rainbow.png" width="100%" height="4" alt="" />
 
+## 🔐 Security and deployment notes
+
+- Set `JWT_SECRET` to a unique random value of at least 32 characters. Changing it invalidates all existing login tokens.
+- JWT access tokens expire after 24 hours; users must sign in again when a token expires.
+- Set `CORS_ORIGINS` in production to a comma-separated allowlist of the exact frontend origins, for example `https://your-store.example,https://www.your-store.example`. Localhost origins are allowed only outside production.
+- API writes for catalogue administration, content, uploads, settings, and order administration require authenticated role permissions. Seller product changes are restricted to the seller's own listings.
+- Seller-submitted products are created unpublished and require administrator publication.
+- Image uploads are limited to 5 MB and supported image extensions/MIME declarations. For high-assurance file validation, deploy an image decoder/scanner at the storage boundary.
+- Rate limits in this project are in-memory per process. Use a shared store such as Redis before running multiple API instances.
+- The service worker deliberately does not cache API responses or authenticated account data.
+
+Generate a strong backend secret with `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`.
+
+## 📲 Installable PWA and native app
+
+The storefront includes a web app manifest, service worker, offline app-shell fallback, and install metadata. Serve the production frontend over HTTPS for browser installation.
+
+Capacitor configuration and Android/iOS packaging steps are documented in [frontend/MOBILE_SETUP.md](frontend/MOBILE_SETUP.md). Native platform folders are generated locally after installing Capacitor and running `npx cap add android` / `npx cap add ios`.
+
 ## 👨‍💻 Author
 
 <div align="center">
