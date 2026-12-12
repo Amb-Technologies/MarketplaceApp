@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
+import { VendoLogo } from '../../components/brand/VendoBrand'
 
 // Inline SVG Icons
 
@@ -364,12 +365,7 @@ export default function AdminSidebar({ open = true, onClose }) {
         {/* Logo */}
         <div className="px-[20px] py-[14px] flex items-center min-h-[60px]">
           <NavLink to="/" className="flex items-center text-left">
-            <img
-              className="max-w-full h-auto"
-              src="https://demo.activeitzone.com/ecommerce_repo/public/uploads/all/mPdWKtL45hXAENvO1mo5gXDTQUz2ZICs3VZgtBCh.svg"
-              alt="Active eCommerce CMS"
-            />
-          </NavLink>
+            <VendoLogo light showTagline className="scale-[.82] origin-left" />          </NavLink>
         </div>
 
         {/* Scrollable Nav Area */}
