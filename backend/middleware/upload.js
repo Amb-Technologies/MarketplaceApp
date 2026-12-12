@@ -1,33 +1,36 @@
-import multer from 'multer'
-import path from 'path'
-import fs from 'fs'
+import multer from 'multer';
+import path from 'path';
+import fs from 'fs';
+import crypto from 'crypto';
 
-const uploadDir = 'src/uploads'
-if (!fs.existsSync(uploadDir)) {
-  fs.mkdirSync(uploadDir, { recursive: true })
-}
+const uploadDir = path.resolve(process.cwd(), 'src/uploads');
+if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
+
+const mimeByExtension = {
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+};
 
 const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, uploadDir)
-  },
-  filename: (req, file, cb) => {
-    const unique = `${Date.now()}-${Math.round(Math.random() * 1e9)}`
-    cb(null, `${unique}${path.extname(file.originalname)}`)
-  }
-})
+  destination: (req, file, cb) => cb(null, uploadDir),
+  filename: (req, file, cb) => cb(null, `${crypto.randomUUID()}${mimeByExtension[path.extname(file.originalname).toLowerCase()] ? path.extname(file.originalname).toLowerCase() : '.bin'}`),
+});
 
 const fileFilter = (req, file, cb) => {
-  const allowed = /jpeg|jpg|png|webp|gif/
-  const isValid = allowed.test(path.extname(file.originalname).toLowerCase()) &&
-                  allowed.test(file.mimetype)
-  isValid ? cb(null, true) : cb(new Error('Only image files are allowed'))
-}
+  const extension = path.extname(file.originalname).toLowerCase();
+  if (!mimeByExtension[extension] || mimeByExtension[extension] !== file.mimetype) {
+    return cb(new Error('Only valid JPEG, PNG, WEBP, or GIF images are allowed'));
+  }
+  return cb(null, true);
+};
 
 const upload = multer({
   storage,
   fileFilter,
-  limits: { fileSize: 5 * 1024 * 1024 }
-})
+  limits: { fileSize: 5 * 1024 * 1024, files: 3, fields: 30, parts: 35 },
+});
 
-export default upload
+export default upload;
