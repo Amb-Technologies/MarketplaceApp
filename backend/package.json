@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "start": "node index.js",
-    "dev": "nodemon index.js",
+    "dev": "node --watch index.js",
     "build": "echo 'Backend build complete'",
     "test": "node --test"
   },
@@ -22,9 +22,7 @@
     "mongoose": "^9.4.1",
     "multer": "^2.1.1"
   },
-  "devDependencies": {
-    "nodemon": "^3.1.14"
-  },
+  "devDependencies": {},
   "engines": {
     "node": ">=20.0.0"
   }
