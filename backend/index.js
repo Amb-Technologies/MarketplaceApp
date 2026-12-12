@@ -24,41 +24,75 @@ import policyRoutes from './routes/PolicyRoutes.js';
 import categoryDiscountRoutes from './routes/CategoryDiscountRoutes.js';
 import dashboardRoutes from './routes/DashboardRoutes.js';
 import wishlistRoutes from './routes/WishlistRoutes.js';
+import { securityHeaders } from './middleware/securityHeaders.js';
+import { rateLimit } from './middleware/rateLimit.js';
 
 dotenv.config();
 connectDB();
 
 const app = express();
 const port = process.env.PORT || 5000;
-
 const __filename = fileURLToPath(import.meta.url);
-const __dirname  = path.dirname(__filename);
+const __dirname = path.dirname(__filename);
 
-app.use(cors());
-app.use(express.json({ limit: '10mb' }));
-app.use('/uploads', express.static(path.join(__dirname, 'src/uploads')));
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
+app.use(securityHeaders);
 
-app.use('/api/products',        productRoutes);
-app.use('/api/blogs',           blogRoutes);
+const allowedOrigins = (process.env.CORS_ORIGINS || '')
+  .split(',')
+  .map(origin => origin.trim())
+  .filter(Boolean);
+
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin) return callback(null, true);
+    const developmentOrigin = process.env.NODE_ENV !== 'production' &&
+      /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+    if (allowedOrigins.includes(origin) || developmentOrigin) return callback(null, true);
+    return callback(new Error('Origin not allowed by CORS'));
+  },
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  maxAge: 600,
+}));
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: false, limit: '1mb' }));
+app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, max: 300 }));
+app.use('/uploads', express.static(path.join(__dirname, 'src/uploads'), {
+  dotfiles: 'deny', index: false, maxAge: '7d', immutable: true,
+}));
+
+app.use('/api/products', productRoutes);
+app.use('/api/blogs', blogRoutes);
 app.use('/api/blog-categories', blogCategoryRoutes);
-app.use('/api/contact',         contactRoutes);
-app.use('/api/upload',          uploadRoutes);
-app.use('/api/flash-sale',      flashSaleRoutes);
-app.use('/api/home',            homeRoutes);
-app.use('/api/reviews',         reviewRoutes);
-app.use('/api/brands',          brandRoutes);
-app.use('/api/categories',      categoryRoutes);
-app.use('/api/auth',            authRoutes);
-app.use('/api/manage',          adminManagementRoutes);
-app.use('/api/orders',          orderRoutes);
+app.use('/api/contact', contactRoutes);
+app.use('/api/upload', uploadRoutes);
+app.use('/api/flash-sale', flashSaleRoutes);
+app.use('/api/home', homeRoutes);
+app.use('/api/reviews', reviewRoutes);
+app.use('/api/brands', brandRoutes);
+app.use('/api/categories', categoryRoutes);
+app.use('/api/auth', authRoutes);
+app.use('/api/manage', adminManagementRoutes);
+app.use('/api/orders', orderRoutes);
 app.use('/api/product-reviews', productReviewRoutes);
-app.use('/api/sellers',         sellerRoutes);
-app.use('/api/footer',          footerRoutes);
-app.use('/api/policy',          policyRoutes);
+app.use('/api/sellers', sellerRoutes);
+app.use('/api/footer', footerRoutes);
+app.use('/api/policy', policyRoutes);
 app.use('/api/category-discounts', categoryDiscountRoutes);
-app.use('/api/dashboard',       dashboardRoutes);
-app.use('/api/wishlist',        wishlistRoutes);
+app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/wishlist', wishlistRoutes);
 
 app.get('/', (req, res) => res.send('Server and Database are running!'));
+
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  if (err?.name === 'MulterError') return res.status(400).json({ success: false, message: 'Invalid upload request' });
+  if (err?.message === 'Origin not allowed by CORS') return res.status(403).json({ success: false, message: 'Origin not allowed' });
+  if (err?.type === 'entity.too.large') return res.status(413).json({ success: false, message: 'Request body too large' });
+  console.error('API error:', err);
+  return res.status(500).json({ success: false, message: 'Internal server error' });
+});
 
 app.listen(port, () => console.log(`Server started on port ${port}`));
