@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 76" role="img" aria-labelledby="title desc">
+  <title id="title">Vendo</title><desc id="desc">Vendo — Everything You Need. One Place.</desc>
+  <g transform="translate(2 2)">
+    <rect width="72" height="72" rx="21" fill="#14283F"/>
+    <path d="M20 29h32l-3 32H23l-3-32Z" fill="none" stroke="#fff" stroke-width="3.6" stroke-linejoin="round"/>
+    <path d="M26 29v-6a10 10 0 0 1 20 0v6" fill="none" stroke="#FFB547" stroke-width="3.6" stroke-linecap="round"/>
+    <path d="m26 41 9 10 13-14" fill="none" stroke="#22C7B8" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="88" y="43" font-family="Inter,Arial,sans-serif" font-size="38" font-weight="800" letter-spacing="-1.8" fill="#14283F">Vendo</text>
+  <text x="90" y="62" font-family="Inter,Arial,sans-serif" font-size="10.5" font-weight="600" letter-spacing=".15" fill="#64748B">Everything You Need. One Place.</text>
+</svg>
