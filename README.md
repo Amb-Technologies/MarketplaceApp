@@ -501,10 +501,13 @@ VITE_API_URL=http://localhost:5000/api
 |:---|:---:|:---|
 | `PORT` | 🟢 backend | Express listen port — defaults to `5000` |
 | `MONGO_URI` | 🟢 backend | Mongoose connection string (local or Atlas) |
-| `JWT_SECRET` | 🟢 backend | Signing key for 7-day access tokens |
+| `JWT_SECRET` | 🟢 backend | Signing key for 24-hour access tokens |
 | `VITE_API_URL` | ⚛️ frontend | Base URL most `fetch` calls are issued against |
 
 </div>
+
+
+**Production backend environment:** copy `backend/.env.example` to `backend/.env`, replace every placeholder, and set `CORS_ORIGINS` to your real deployed frontend origin(s). Never commit real credentials.
 
 ### 3. Run the App
 
