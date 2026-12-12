@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
+import { VendoLogo } from '../brand/VendoBrand'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
 
@@ -147,8 +148,7 @@ export default function Navbar() {
             </button>
 
             <Link to="/" className="flex-shrink-0 py-3 mr-2">
-              <img src="/src/images/HeaderLogo.png"
-                alt="Active eCommerce CMS" className="h-[30px] md:h-[40px] w-auto" onError={e => { e.target.style.display='none' }}/>
+              <VendoLogo className="scale-[.88] origin-left" />
             </Link>
 
             {/* Desktop Search */}
