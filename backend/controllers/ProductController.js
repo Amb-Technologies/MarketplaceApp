@@ -87,7 +87,8 @@ export const migrateProducts = async (req, res) => {
       }
     });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    console.error('Product API error:', err);
+    res.status(500).json({ message: 'Internal server error' });
   }
 };
 
