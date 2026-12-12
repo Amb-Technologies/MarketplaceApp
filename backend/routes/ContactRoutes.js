@@ -1,6 +1,6 @@
 import express from 'express';
 import { verifyToken, requireAdmin } from '../middleware/auth.js';
-import { getContactInfo, updateContactInfo, submitContactForm, getContactSubmissions, deleteSubmission, deleteAllSubmissions } from '../controllers/contactController.js';
+import { getContactInfo, updateContactInfo, submitContactForm, getContactSubmissions, deleteSubmission, deleteAllSubmissions } from '../controllers/ContactController.js';
 const router = express.Router();
 router.get('/info', getContactInfo);
 router.post('/submit', submitContactForm);
