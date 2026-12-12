@@ -30,6 +30,17 @@ export const verifyToken = (req, res, next) => {
   }
 };
 
+export const optionalToken = (req, res, next) => {
+  const authHeader = req.headers.authorization || '';
+  if (!authHeader.startsWith('Bearer ')) return next();
+  try {
+    req.user = jwt.verify(authHeader.slice(7).trim(), getJwtSecret(), {
+      algorithms: ['HS256'], issuer: JWT_ISSUER, audience: JWT_AUDIENCE,
+    });
+  } catch { /* public endpoints remain public when optional auth is invalid */ }
+  return next();
+};
+
 export const requireRole = (...roles) => (req, res, next) => {
   if (!req.user || !roles.includes(req.user.role)) return res.status(403).json({ success: false, message: 'Insufficient permissions' });
   return next();
