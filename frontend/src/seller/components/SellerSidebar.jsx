@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
+import { VendoLogo } from '../../components/brand/VendoBrand'
 
 // Line Awesome icons recreated via inline SVGs to match source visually
 const LaIcon = ({ name }) => {
@@ -281,13 +282,7 @@ export default function SellerSidebar({ open = true, onClose }) {
       >
         {/* Logo Header */}
         <div className="text-center my-3 px-3">
-          <img
-            className="max-w-full mx-auto mb-3"
-            src="https://demo.activeitzone.com/ecommerce_repo/public/uploads/all/3AbqdTE8u5a8GRgaMqLoEW7xLz7MTGugch2B67gB.webp"
-            alt="Active eCommerce CMS"
-            style={{ maxWidth: '50px' }}
-          />
-          <h3 className="text-[16px] m-0 text-[#2E294E] font-medium leading-[1.4]">{shopName}</h3>
+          <VendoLogo className="mx-auto mb-3 scale-[.78] origin-center" />          <h3 className="text-[16px] m-0 text-[#2E294E] font-medium leading-[1.4]">{shopName}</h3>
           <p className="text-[#2E294E] text-[12px] mt-1 mb-0">{email}</p>
         </div>
 
