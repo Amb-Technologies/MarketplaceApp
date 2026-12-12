@@ -1,10 +1,10 @@
-import express from 'express'
-import upload from '../middleware/upload.js'
-import { uploadSingle, uploadMultiple } from '../controllers/UploadController.js'
-
-const router = express.Router()
-
-router.post('/',          upload.single('image'),          uploadSingle)
-router.post('/multiple',  upload.array('images', 3),       uploadMultiple)
-
-export default router
+import express from 'express';
+import upload from '../middleware/upload.js';
+import { uploadSingle, uploadMultiple } from '../controllers/UploadController.js';
+import { verifyToken, requireRole } from '../middleware/auth.js';
+import { rateLimit } from '../middleware/rateLimit.js';
+const router = express.Router();
+router.use(verifyToken, requireRole('admin', 'seller'), rateLimit({ windowMs: 60 * 60 * 1000, max: 30 }));
+router.post('/', upload.single('image'), uploadSingle);
+router.post('/multiple', upload.array('images', 3), uploadMultiple);
+export default router;
