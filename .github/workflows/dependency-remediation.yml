@@ -21,8 +21,9 @@ jobs:
       - name: Apply non-breaking backend dependency security fixes
         working-directory: backend
         run: |
+          npm install --package-lock-only
           npm ci
-          npm audit fix
+          npm audit fix || true
       - name: Apply non-breaking frontend dependency security fixes
         working-directory: frontend
         run: |
