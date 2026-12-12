@@ -2,212 +2,90 @@ import express from 'express';
 import Seller from '../models/Seller.js';
 import Review from '../models/Review.js';
 import { verifyToken, requireAdmin } from '../middleware/auth.js';
+import { rateLimit } from '../middleware/rateLimit.js';
 
 const router = express.Router();
 
-// GET /api/sellers — list all sellers (name + shopName)
 router.get('/', async (req, res) => {
   try {
-    const sellers = await Seller.find().select('shopName fullName').sort({ shopName: 1 });
+    const sellers = await Seller.find({ isVerified: true }).select('shopName fullName').sort({ shopName: 1 });
     res.json({ success: true, data: sellers });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    res.status(500).json({ success: false, message: 'Unable to retrieve sellers' });
   }
 });
 
-// GET /api/sellers/ratings
 router.get('/ratings', async (req, res) => {
   try {
-    const sellers = await Seller.find().select('-password').sort({ createdAt: -1 });
-
-    // aggregate review data for all sellers in one query
-    const reviews = await Review.aggregate([
-      {
-        $group: {
-          _id: '$sellerName',
-          avgRating: { $avg: '$rating' },
-          totalReviews: { $sum: 1 },
-        },
-      },
-    ]);
-
-    const reviewMap = {};
-    reviews.forEach(r => { reviewMap[r._id] = r; });
-
-    const data = sellers.map(s => {
-      const rv = reviewMap[s.shopName] || { avgRating: 0, totalReviews: 0 };
+    const sellers = await Seller.find({ isVerified: true }).select('shopName fullName followers customFollowers createdAt').sort({ createdAt: -1 });
+    const reviews = await Review.aggregate([{ $group: { _id: '$sellerName', avgRating: { $avg: '$rating' }, totalReviews: { $sum: 1 } } }]);
+    const reviewMap = Object.fromEntries(reviews.map(review => [review._id, review]));
+    const data = sellers.map(seller => {
+      const review = reviewMap[seller.shopName] || { avgRating: 0, totalReviews: 0 };
       return {
-        _id:             s._id,
-        shopName:        s.shopName,
-        fullName:        s.fullName,
-        followers:       s.followers?.length || 0,
-        customFollowers: s.customFollowers || 0,
-        avgRating:       Math.round((rv.avgRating || 0) * 10) / 10,
-        totalReviews:    rv.totalReviews || 0,
+        _id: seller._id, shopName: seller.shopName, fullName: seller.fullName,
+        followers: seller.followers?.length || 0, customFollowers: seller.customFollowers || 0,
+        avgRating: Math.round((review.avgRating || 0) * 10) / 10, totalReviews: review.totalReviews || 0,
       };
     });
-
     res.json({ success: true, data });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    res.status(500).json({ success: false, message: 'Unable to retrieve seller ratings' });
   }
 });
 
-// GET /api/sellers/followed-by/:followerId — sellers followed by a specific user/guest
 router.get('/followed-by/:followerId', async (req, res) => {
   try {
-    const { followerId } = req.params;
+    const followerId = String(req.params.followerId || '').slice(0, 120);
     if (!followerId) return res.status(400).json({ success: false, message: 'followerId required' });
-
-    const sellers = await Seller.find({ followers: followerId }).select('-password').sort({ shopName: 1 });
-
-    const data = sellers.map(s => ({
-      _id:             s._id,
-      shopName:        s.shopName,
-      fullName:        s.fullName,
-      avatar:          s.avatar,
-      followers:       s.followers?.length || 0,
-      customFollowers: s.customFollowers || 0,
-    }));
-
-    res.json({ success: true, data });
+    const sellers = await Seller.find({ followers: followerId }).select('shopName fullName avatar followers customFollowers').sort({ shopName: 1 });
+    res.json({ success: true, data: sellers.map(seller => ({
+      _id: seller._id, shopName: seller.shopName, fullName: seller.fullName, avatar: seller.avatar,
+      followers: seller.followers?.length || 0, customFollowers: seller.customFollowers || 0,
+    })) });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    res.status(500).json({ success: false, message: 'Unable to retrieve followed sellers' });
   }
 });
 
-// GET /api/sellers/by-shop/:shopName — get single seller by shopName (for SellerStore)
 router.get('/by-shop/:shopName', async (req, res) => {
   try {
-    const safeShopName = decodeURIComponent(req.params.shopName).replace(/[.*+?^${}()|[\]\\]/g, '\\const seller = await Seller.findOne({
-      shopName: { $regex: new RegExp(`^${decodeURIComponent(req.params.shopName)}$`, 'i') },
-    }).select('-password');');
-    const seller = await Seller.findOne({ shopName: { $regex: new RegExp(`^${safeShopName}import express from 'express';
-import Seller from '../models/Seller.js';
-import Review from '../models/Review.js';
-import { verifyToken, requireAdmin } from '../middleware/auth.js';
-
-const router = express.Router();
-
-// GET /api/sellers — list all sellers (name + shopName)
-router.get('/', async (req, res) => {
-  try {
-    const sellers = await Seller.find().select('shopName fullName').sort({ shopName: 1 });
-    res.json({ success: true, data: sellers });
-  } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
-  }
-});
-
-// GET /api/sellers/ratings
-router.get('/ratings', async (req, res) => {
-  try {
-    const sellers = await Seller.find().select('-password').sort({ createdAt: -1 });
-
-    // aggregate review data for all sellers in one query
-    const reviews = await Review.aggregate([
-      {
-        $group: {
-          _id: '$sellerName',
-          avgRating: { $avg: '$rating' },
-          totalReviews: { $sum: 1 },
-        },
-      },
-    ]);
-
-    const reviewMap = {};
-    reviews.forEach(r => { reviewMap[r._id] = r; });
-
-    const data = sellers.map(s => {
-      const rv = reviewMap[s.shopName] || { avgRating: 0, totalReviews: 0 };
-      return {
-        _id:             s._id,
-        shopName:        s.shopName,
-        fullName:        s.fullName,
-        followers:       s.followers?.length || 0,
-        customFollowers: s.customFollowers || 0,
-        avgRating:       Math.round((rv.avgRating || 0) * 10) / 10,
-        totalReviews:    rv.totalReviews || 0,
-      };
-    });
-
-    res.json({ success: true, data });
-  } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
-  }
-});
-
-// GET /api/sellers/followed-by/:followerId — sellers followed by a specific user/guest
-router.get('/followed-by/:followerId', async (req, res) => {
-  try {
-    const { followerId } = req.params;
-    if (!followerId) return res.status(400).json({ success: false, message: 'followerId required' });
-
-    const sellers = await Seller.find({ followers: followerId }).select('-password').sort({ shopName: 1 });
-
-    const data = sellers.map(s => ({
-      _id:             s._id,
-      shopName:        s.shopName,
-      fullName:        s.fullName,
-      avatar:          s.avatar,
-      followers:       s.followers?.length || 0,
-      customFollowers: s.customFollowers || 0,
-    }));
-
-    res.json({ success: true, data });
-  } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
-  }
-});
-
-// GET /api/sellers/by-shop/:shopName — get single seller by shopName (for SellerStore)
-router.get('/by-shop/:shopName', async (req, res) => {
-  try {
-    , 'i') } }).select('_id shopName fullName avatar followers customFollowers');
+    const shopName = decodeURIComponent(req.params.shopName).trim().slice(0, 120);
+    const seller = await Seller.findOne({ shopName, isVerified: true })
+      .select('_id shopName fullName avatar followers customFollowers createdAt');
     if (!seller) return res.status(404).json({ success: false, message: 'Seller not found' });
     res.json({ success: true, data: seller });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    res.status(400).json({ success: false, message: 'Invalid seller lookup' });
   }
 });
 
-// POST /api/sellers/:id/follow — toggle follow by guestId or userId
-router.post('/:id/follow', async (req, res) => {
+router.post('/:id/follow', rateLimit({ windowMs: 60 * 60 * 1000, max: 60 }), async (req, res) => {
   try {
-    const { followerId } = req.body;   // client sends a stable guest/user id
-    if (!followerId) return res.status(400).json({ success: false, message: 'followerId required' });
-
-    const seller = await Seller.findById(req.params.id);
+    const followerId = typeof req.body.followerId === 'string' ? req.body.followerId.trim() : '';
+    if (!followerId || followerId.length > 120) return res.status(400).json({ success: false, message: 'Valid followerId required' });
+    const seller = await Seller.findOne({ _id: req.params.id, isVerified: true });
     if (!seller) return res.status(404).json({ success: false, message: 'Seller not found' });
-
     const already = seller.followers.includes(followerId);
-    if (already) {
-      seller.followers = seller.followers.filter(f => f !== followerId);
-    } else {
-      seller.followers.push(followerId);
-    }
+    if (already) seller.followers = seller.followers.filter(id => id !== followerId);
+    else if (seller.followers.length < 100000) seller.followers.push(followerId);
     await seller.save();
-
     res.json({ success: true, following: !already, followers: seller.followers.length });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    res.status(400).json({ success: false, message: 'Unable to update follow status' });
   }
 });
 
-// PATCH /api/sellers/:id/custom-followers — admin sets customFollowers
 router.patch('/:id/custom-followers', verifyToken, requireAdmin, async (req, res) => {
   try {
-    const { customFollowers } = req.body;
-    if (!Number.isInteger(Number(customFollowers)) || Number(customFollowers) < 0 || Number(customFollowers) > 100000000) return res.status(400).json({ success: false, message: 'Invalid follower count' });
-    const seller = await Seller.findByIdAndUpdate(
-      req.params.id,
-      { customFollowers: Number(customFollowers) || 0 },
-      { new: true }
-    ).select('-password');
+    const value = Number(req.body.customFollowers);
+    if (!Number.isInteger(value) || value < 0 || value > 100000000) return res.status(400).json({ success: false, message: 'Invalid follower count' });
+    const seller = await Seller.findByIdAndUpdate(req.params.id, { customFollowers: value }, { new: true })
+      .select('_id shopName fullName avatar customFollowers');
     if (!seller) return res.status(404).json({ success: false, message: 'Seller not found' });
     res.json({ success: true, data: seller });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    res.status(400).json({ success: false, message: 'Unable to update seller followers' });
   }
 });
 
