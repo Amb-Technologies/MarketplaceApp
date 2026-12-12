@@ -51,7 +51,7 @@ router.get('/followed-by/:followerId', async (req, res) => {
 router.get('/by-shop/:shopName', async (req, res) => {
   try {
     const shopName = decodeURIComponent(req.params.shopName).trim().slice(0, 120);
-    const seller = await Seller.findOne({ shopName, isVerified: true })
+    const seller = await Seller.findOne({ $expr: { $eq: [{ $toLower: '$shopName' }, shopName.toLowerCase()] }, isVerified: true })
       .select('_id shopName fullName avatar followers customFollowers createdAt');
     if (!seller) return res.status(404).json({ success: false, message: 'Seller not found' });
     res.json({ success: true, data: seller });
