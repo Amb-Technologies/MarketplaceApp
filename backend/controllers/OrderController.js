@@ -5,6 +5,7 @@ import ProductReview from '../models/ProductReview.js';
 
 // POST /api/orders
 export const placeOrder = async (req, res) => {
+  const reservedStock = [];
   try {
     const userId = req.user.id;
     const { items, shippingAddress, paymentMethod, additionalInfo, deliveryType } = req.body;
@@ -44,11 +45,11 @@ export const placeOrder = async (req, res) => {
         { new: true }
       );
       if (!updated) {
-        for (const reserved of trustedItems.slice(0, trustedItems.indexOf(item))) {
-          await Product.findByIdAndUpdate(reserved.productId, { $inc: { stockCount: reserved.qty } });
-        }
+        for (const reserved of reservedStock) await Product.findByIdAndUpdate(reserved.productId, { $inc: { stockCount: reserved.qty } });
+        reservedStock.length = 0;
         return res.status(409).json({ success: false, message: 'Stock changed during checkout. Please review your cart.' });
       }
+      reservedStock.push(item);
     }
 
     const totalAmount = trustedItems.reduce((sum, item) => sum + item.price * item.qty, 0);
@@ -77,8 +78,12 @@ export const placeOrder = async (req, res) => {
 
     res.status(201).json({ success: true, data: order });
   } catch (err) {
+    for (const reserved of reservedStock) {
+      try { await Product.findByIdAndUpdate(reserved.productId, { $inc: { stockCount: reserved.qty } }); }
+      catch (rollbackError) { console.error('Stock rollback failed:', rollbackError); }
+    }
     console.error('placeOrder error:', err);
-    res.status(500).json({ success: false, message: err.message });
+    res.status(500).json({ success: false, message: 'Unable to place order' });
   }
 };
 
