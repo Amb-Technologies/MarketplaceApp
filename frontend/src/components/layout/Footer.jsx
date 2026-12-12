@@ -195,7 +195,6 @@ export default function Footer() {
               </p>
             </div>
           </div>
-          </div>
         </div>
       </section>
 
