@@ -1,5 +1,5 @@
 import express from 'express';
-import { verifyToken, requireRole, requireAdmin } from '../middleware/auth.js';
+import { verifyToken, optionalToken, requireRole, requireAdmin } from '../middleware/auth.js';
 import { rateLimit } from '../middleware/rateLimit.js';
 import { getProducts, getFilters, getCategoryStats, getBrandsByCategory, getProductById, createProduct, updateProduct, patchProduct, deleteProduct, migrateProducts } from '../controllers/ProductController.js';
 const router = express.Router();
@@ -8,8 +8,8 @@ router.get('/filters', getFilters);
 router.get('/stats/category', getCategoryStats);
 router.get('/brands', getBrandsByCategory);
 router.get('/brands/:category', getBrandsByCategory);
-router.get('/', getProducts);
-router.get('/:id', getProductById);
+router.get('/', optionalToken, getProducts);
+router.get('/:id', optionalToken, getProductById);
 router.post('/', verifyToken, requireRole('admin', 'seller'), rateLimit({ windowMs: 60 * 60 * 1000, max: 40 }), createProduct);
 router.put('/:id', verifyToken, requireRole('admin', 'seller'), updateProduct);
 router.patch('/:id', verifyToken, requireRole('admin', 'seller'), patchProduct);
