@@ -2,11 +2,11 @@ import { useState, useRef, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 
-const FLAG_EN = 'https://demo.activeitzone.com/ecommerce_repo/public/assets/img/flags/en.png'
-const FLAG_BD = 'https://demo.activeitzone.com/ecommerce_repo/public/assets/img/flags/bd.png'
-const FLAG_SA = 'https://demo.activeitzone.com/ecommerce_repo/public/assets/img/flags/sa.png'
+const FLAG_EN = '/flags/en.svg'
+const FLAG_BD = '/flags/bd.svg'
+const FLAG_SA = '/flags/sa.svg'
 
-const AVATAR_PLACEHOLDER = 'https://demo.activeitzone.com/ecommerce_repo/public/assets/img/avatar-place.png'
+const AVATAR_PLACEHOLDER = '/vendo-icon.svg'
 
 const IconHamburger = () => (
   <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 448 512" fill="#717580">
