@@ -26,6 +26,7 @@ import dashboardRoutes from './routes/DashboardRoutes.js';
 import wishlistRoutes from './routes/WishlistRoutes.js';
 import { securityHeaders } from './middleware/securityHeaders.js';
 import { rateLimit } from './middleware/rateLimit.js';
+import temporarySeedRoute from './routes/TemporarySeedRoute.js';
 
 dotenv.config();
 
@@ -112,6 +113,7 @@ app.use('/api/policy', policyRoutes);
 app.use('/api/category-discounts', categoryDiscountRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/wishlist', wishlistRoutes);
+app.use('/api/temporary-seed', temporarySeedRoute);
 
 app.get('/', (req, res) => res.json({ service: 'Vendo API', status: 'online' }));
 
