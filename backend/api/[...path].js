@@ -1,0 +1,1 @@
+// Vercel catch-all function for the existing Express API routes.\nimport app from '../index.js';\n\nexport default app;\n
