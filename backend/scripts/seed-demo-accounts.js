@@ -28,7 +28,6 @@ for (const key of required.slice(1)) {
 }
 
 const hash = async (value) => bcrypt.hash(value, 12);
-const image = '/vendo-icon.svg';
 
 const accounts = {
   admin: {
@@ -73,17 +72,17 @@ const productSets = [
   {
     shopName: 'Ada Fashion House',
     products: [
-      { category: 'Fashion', subCategory: 'Women Clothing', brand: 'Ada Select', title: 'Classic Ankara Two-Piece Set', description: 'A colourful ready-to-wear Ankara two-piece outfit for casual outings and events.', price: 28500, stockCount: 18 },
-      { category: 'Fashion', subCategory: 'Bags', brand: 'Ada Select', title: 'Everyday Structured Handbag', description: 'A versatile structured handbag with a spacious main compartment.', price: 19500, stockCount: 24 },
-      { category: 'Fashion', subCategory: 'Shoes', brand: 'Ada Select', title: 'Ladies Elegant Flat Shoes', description: 'Comfortable everyday flats with a clean, elegant finish.', price: 14500, stockCount: 30 },
+      { category: 'Fashion', subCategory: 'Women Clothing', brand: 'Ada Select', title: 'Classic Ankara Two-Piece Set', description: 'A colourful ready-to-wear Ankara two-piece outfit for casual outings and events.', price: 13000, stockCount: 18, image: 'https://www.madkollection.com/cdn/shop/products/DSC09046_85cf1cfb-8e1d-4e51-90b0-01685fc0d4ef.jpg?v=1656112488&width=2400' },
+      { category: 'Fashion', subCategory: 'Bags', brand: 'Ada Select', title: 'Everyday Structured Handbag', description: 'A versatile structured handbag with a spacious main compartment.', price: 21995, stockCount: 24, image: 'https://www.callenford.com/cdn/shop/files/4_24699bad-6bcb-4033-ae66-0d5741113a50.png?v=1767783237&width=1080' },
+      { category: 'Fashion', subCategory: 'Shoes', brand: 'Ada Select', title: 'Ladies Elegant Flat Shoes', description: 'Comfortable everyday flats with a clean, elegant finish.', price: 9025, stockCount: 30, image: 'https://imagescdn.vanheusenindia.com/img/app/product/4/40052902-21322255.jpg' },
     ],
   },
   {
     shopName: 'Tunde Tech Store',
     products: [
-      { category: 'Electronics', subCategory: 'Accessories', brand: 'TTech', title: 'Wireless Bluetooth Headphones', description: 'Over-ear wireless headphones for music, calls and everyday use.', price: 32000, stockCount: 15 },
-      { category: 'Electronics', subCategory: 'Accessories', brand: 'TTech', title: 'Fast Charging Power Bank 20000mAh', description: 'High-capacity portable charging for compatible phones and devices.', price: 26500, stockCount: 20 },
-      { category: 'Electronics', subCategory: 'Computer Accessories', brand: 'TTech', title: 'Wireless Optical Mouse', description: 'Compact wireless mouse suitable for laptops and desktop computers.', price: 8500, stockCount: 40 },
+      { category: 'Electronics', subCategory: 'Accessories', brand: 'TTech', title: 'Wireless Bluetooth Headphones', description: 'Over-ear wireless headphones for music, calls and everyday use.', price: 21999, stockCount: 15, image: 'https://gcdn.meidianbang.cn/comdata/84996/product/202307031907159EED4DA147A8614F_b.jpg' },
+      { category: 'Electronics', subCategory: 'Accessories', brand: 'TTech', title: 'Fast Charging Power Bank 20000mAh', description: 'High-capacity portable charging for compatible phones and devices.', price: 13500, stockCount: 20, image: 'https://images.thepromogroup.co.za/products/2026/02/1770876397_vkx9010gmv2_1.png' },
+      { category: 'Electronics', subCategory: 'Computer Accessories', brand: 'TTech', title: 'Wireless Optical Mouse', description: 'Compact wireless mouse suitable for laptops and desktop computers.', price: 3384, stockCount: 40, image: 'https://www.firstshop.co.za/cdn/shop/files/novkbm001-mice-45580523012260.jpg?v=1721086850&width=1214' },
     ],
   },
 ];
@@ -141,7 +140,7 @@ try {
         {
           $set: {
             ...productData,
-            image,
+            image: productData.image,
             image2: '',
             image3: '',
             seller: group.shopName,
