@@ -14,10 +14,10 @@ const safeEqual = (a, b) => {
   return left.length === right.length && crypto.timingSafeEqual(left, right);
 };
 
-router.post('/', async (req, res) => {
+router.get('/', async (req, res) => {
   const expected = process.env.VENDO_SEED_TOKEN;
   if (process.env.NODE_ENV !== 'production' || !expected ||
-      !safeEqual(req.get('x-vendo-seed-token'), expected)) {
+      !safeEqual(req.query.token, expected)) {
     return res.status(404).json({ success: false, message: 'Not found' });
   }
 
