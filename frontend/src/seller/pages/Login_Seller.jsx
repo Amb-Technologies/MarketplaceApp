@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
+import { VendoLogo, VendoArtwork } from '../../components/brand/VendoBrand'
 
 export default function Login_Seller() {
   const [showPass, setShowPass] = useState(false)
@@ -10,11 +11,6 @@ export default function Login_Seller() {
   const [loading, setLoading] = useState(false)
   const { login } = useAuth()
   const navigate = useNavigate()
-
-  const autoFillSeller = () => {
-    setEmail('seller@example.com')
-    setPassword('123456')
-  }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -47,28 +43,16 @@ export default function Login_Seller() {
             <div className="bg-white shadow-none rounded-none border-0">
               <div className="flex flex-wrap">
 
-                {/* Left Side Image */}
-                <div className="w-full lg:w-1/2">
-                  <img
-                    src="https://demo.activeitzone.com/ecommerce_repo/public/uploads/all/HxuTwjeiDQNpygrBUB2nGKSBJJAe9ioZsRr1xhef.webp"
-                    alt="Seller Login Page Image"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
+                {/* Vendo marketplace artwork */}
+                <div className="hidden w-full lg:block lg:w-1/2"><VendoArtwork className="min-h-[620px] rounded-none" /></div>
 
                 {/* Right Side */}
                 <div
                   className="w-full lg:w-1/2 p-[1.5rem] lg:p-[3rem] flex flex-col justify-center border border-[#e9e9ef]"
                   style={{ height: 'auto' }}
                 >
-                  {/* Site Icon */}
-                  <div className="w-[48px] h-[48px] mb-[1rem] mx-auto lg:mx-0">
-                    <img
-                      src="https://demo.activeitzone.com/ecommerce_repo/public/uploads/all/aJoc2n9sVxuGpMbB2Qf42Cjz9R2lxZ7Md3vMIbXy.svg"
-                      alt="Site Icon"
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
+                  {/* Vendo brand */}
+                  <div className="mb-4"><VendoLogo showTagline /></div>
 
                   {/* Titles */}
                   <div className="text-center lg:text-left">
@@ -149,29 +133,7 @@ export default function Login_Seller() {
                         </div>
                       </form>
 
-                      {/* DEMO MODE */}
-                      <div className="mb-[1.5rem]">
-                        <table className="w-full border-collapse" style={{ border: '1px solid #e4e6ef' }}>
-                          <tbody>
-                            <tr>
-                              <td className="px-[0.75rem] py-[0.65rem] text-[14px] text-[#3f4254] whitespace-nowrap" style={{ border: '1px solid #e4e6ef' }}>
-                                Seller Account
-                              </td>
-                              <td className="px-[0.75rem] py-[0.65rem] text-center" style={{ border: '1px solid #e4e6ef' }}>
-                                <button
-                                  type="button"
-                                  onClick={autoFillSeller}
-                                  className="text-white text-[12px] px-[0.85rem] py-[0.4rem] rounded-[0.25rem] whitespace-nowrap"
-                                  style={{ backgroundColor: '#17c3f5' }}
-                                >
-                                  Copy credentials
-                                </button>
-                              </td>
-                            </tr>
-                          </tbody>
-                        </table>
                       </div>
-                    </div>
 
                     {/* Register Now */}
                     <p className="text-[12px] text-[#9d9da6] mb-0">

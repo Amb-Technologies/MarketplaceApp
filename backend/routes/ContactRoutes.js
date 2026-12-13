@@ -1,29 +1,11 @@
-import express from "express";
-import {
-  getContactInfo,
-  updateContactInfo,
-  submitContactForm,
-  getContactSubmissions,
-  deleteSubmission,
-  deleteAllSubmissions,
-} from "../controllers/contactController.js";
-
+import express from 'express';
+import { verifyToken, requireAdmin } from '../middleware/auth.js';
+import { getContactInfo, updateContactInfo, submitContactForm, getContactSubmissions, deleteSubmission, deleteAllSubmissions } from '../controllers/ContactController.js';
 const router = express.Router();
-
-
-// CONTACT INFO (Admin + Public)
-router.get("/info", getContactInfo);
-router.put("/info", updateContactInfo);
-
-
-// CONTACT FORM (Public)
-router.post("/submit", submitContactForm);
-
-
-// CONTACT SUBMISSIONS (Admin)
-router.get("/submissions", getContactSubmissions);
-router.delete("/submissions", deleteAllSubmissions);
-router.delete("/submission/:id", deleteSubmission);
-
-
+router.get('/info', getContactInfo);
+router.post('/submit', submitContactForm);
+router.get('/submissions', verifyToken, requireAdmin, getContactSubmissions);
+router.delete('/submissions', verifyToken, requireAdmin, deleteAllSubmissions);
+router.delete('/submission/:id', verifyToken, requireAdmin, deleteSubmission);
+router.put('/info', verifyToken, requireAdmin, updateContactInfo);
 export default router;

@@ -87,7 +87,8 @@ export const migrateProducts = async (req, res) => {
       }
     });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    console.error('Product API error:', err);
+    res.status(500).json({ message: 'Internal server error' });
   }
 };
 
@@ -166,7 +167,10 @@ export const getProducts = async (req, res) => {
     if (category)    filter.category    = category;
     if (subCategory) filter.subCategory = subCategory;
     if (brand)       filter.brand       = brand;
-    if (published === 'true') filter.published = true;
+    if (req.user?.role === 'seller') filter.seller = req.user.shopName;
+    else if (req.user?.role !== 'admin') filter.published = true;
+    else if (published === 'true') filter.published = true;
+    else if (published === 'false') filter.published = false;
     if (featured === 'true') filter.featured = true;
     if (todaysDeal === 'true') filter.todaysDeal = true;
     if (refundable === 'true') filter.refundable = true;
@@ -179,10 +183,11 @@ export const getProducts = async (req, res) => {
     }
     
     if (search) {
+      const safeSearch = String(search).slice(0, 80).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       filter.$or = [
-        { title: { $regex: search, $options: 'i' } },
-        { category: { $regex: search, $options: 'i' } },
-        { brand: { $regex: search, $options: 'i' } }
+        { title: { $regex: safeSearch, $options: 'i' } },
+        { category: { $regex: safeSearch, $options: 'i' } },
+        { brand: { $regex: safeSearch, $options: 'i' } }
       ];
     }
 
@@ -193,11 +198,13 @@ export const getProducts = async (req, res) => {
       'price-desc': { price: -1 },
     };
     const sort  = sortMap[sortBy] || { createdAt: -1 };
-    const skip  = (Number(page) - 1) * Number(limit);
+    const safePage = Math.max(1, Math.min(100000, Number.parseInt(page, 10) || 1));
+    const safeLimit = Math.max(1, Math.min(100, Number.parseInt(limit, 10) || 12));
+    const skip  = (safePage - 1) * safeLimit;
     const total = await Product.countDocuments(filter);
-    const products = await Product.find(filter).sort(sort).skip(skip).limit(Number(limit));
+    const products = await Product.find(filter).sort(sort).skip(skip).limit(safeLimit);
 
-    res.json({ products, total, page: Number(page), totalPages: Math.ceil(total / Number(limit)) });
+    res.json({ products, total, page: safePage, totalPages: Math.ceil(total / safeLimit) });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
@@ -281,7 +288,10 @@ export const getBrandsByCategory = async (req, res) => {
 
 export const getProductById = async (req, res) => {
   try {
-    const product = await Product.findById(req.params.id);
+    const filter = { _id: req.params.id };
+    if (req.user?.role === 'seller') filter.seller = req.user.shopName;
+    else if (req.user?.role !== 'admin') filter.published = true;
+    const product = await Product.findOne(filter);
     if (!product) return res.status(404).json({ message: 'Product not found' });
     res.json(product);
   } catch (err) {
@@ -295,8 +305,16 @@ export const getProductById = async (req, res) => {
 export const createProduct = async (req, res) => {
   try {
     const data = buildProductData(req.body);
+    if (req.user.role === 'seller') {
+      data.seller = req.user.shopName;
+      data.published = false;
+      data.featured = false;
+      data.todaysDeal = false;
+      data.flashSaleId = '';
+      data.badge = null;
+    }
 
-    if (!data.category || !data.title || !data.price || !data.image) {
+    if (!data.category || !data.title || !Number.isFinite(data.price) || data.price <= 0 || !data.image) {
       return res.status(400).json({ message: 'Missing required fields: category, title, price, image' });
     }
 
@@ -323,7 +341,16 @@ export const updateProduct = async (req, res) => {
     const product = await Product.findById(req.params.id);
     if (!product) return res.status(404).json({ message: 'Product not found' });
 
+    if (req.user.role === 'seller' && product.seller !== req.user.shopName) return res.status(403).json({ message: 'You can only manage your own products' });
     const data = buildProductData(req.body);
+    if (req.user.role === 'seller') {
+      data.seller = product.seller;
+      data.published = product.published;
+      data.featured = product.featured;
+      data.todaysDeal = product.todaysDeal;
+      data.flashSaleId = product.flashSaleId;
+      data.badge = product.badge;
+    }
     Object.assign(product, data);
     const updated = await product.save();
 
@@ -354,11 +381,12 @@ export const patchProduct = async (req, res) => {
     const product = await Product.findById(req.params.id);
     if (!product) return res.status(404).json({ message: 'Product not found' });
 
-    const immutable = ['_id', '__v', 'createdAt', 'updatedAt'];
+    if (req.user.role === 'seller' && product.seller !== req.user.shopName) return res.status(403).json({ message: 'You can only manage your own products' });
+    const adminFields = new Set(['published', 'featured', 'todaysDeal', 'flashSaleId', 'flashSaleDiscount', 'flashSaleDiscountType', 'badge', 'seller']);
+    const allowedFields = new Set(['category','subCategory','brand','title','description','price','image','image2','image3','unit','weight','minQty','Tags','discount','discountType','discountDateRange','stockCount','externalLink','linkButtonText','published','featured','todaysDeal','flashSaleId','flashSaleDiscount','flashSaleDiscountType','refundable','refundNote','warranty','warrantyNote','shippingType','shippingCost','shippingDays','variation','seller','Product_Condition','Location','badge']);
     const updatedFields = {};
-    
-    Object.keys(req.body).forEach(key => {
-      if (!immutable.includes(key)) {
+    for (const key of Object.keys(req.body)) {
+      if (allowedFields.has(key) && (req.user.role === 'admin' || !adminFields.has(key))) {
         // Handle boolean conversion for specific fields
         if (key === 'published' || key === 'featured' || key === 'todaysDeal') {
           product[key] = req.body[key] === true || req.body[key] === 'true' || req.body[key] === 1;
@@ -368,7 +396,7 @@ export const patchProduct = async (req, res) => {
           updatedFields[key] = req.body[key];
         }
       }
-    });
+    }
 
     const updated = await product.save();
     
@@ -393,6 +421,7 @@ export const deleteProduct = async (req, res) => {
   try {
     const product = await Product.findById(req.params.id);
     if (!product) return res.status(404).json({ message: 'Product not found' });
+    if (req.user.role === 'seller' && product.seller !== req.user.shopName) return res.status(403).json({ message: 'You can only delete your own products' });
 
     const pid = String(product._id);
     await product.deleteOne();

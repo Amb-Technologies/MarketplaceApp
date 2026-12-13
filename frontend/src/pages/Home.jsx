@@ -84,7 +84,7 @@ function ProductCardWithBadge({ product, showBadge = true }) {
   const hoverImage = product.image2 || null
   
   return (
-    <div className="cursor-pointer group" onClick={() => navigate(`/product/${product._id}`)}
+    <div className="cursor-pointer group motion-card" onClick={() => navigate(`/product/${product._id}`)}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
@@ -179,7 +179,7 @@ function FeaturedProductItem({ p, navigate }) {
   const hoverImage = p.image2 || null
   return (
     <div
-      className="flex items-center gap-2 p-2 border border-[#f3f4f6] rounded hover:border-[#0080FF]/30 transition-colors cursor-pointer flex-shrink-0"
+      className="flex items-center gap-2 p-2 border border-[#f3f4f6] rounded hover:border-[#0080FF]/30 transition-colors cursor-pointer flex-shrink-0 motion-card"
       style={{ minWidth: 195, maxWidth: 210 }}
       onClick={() => navigate(`/product/${p._id}`)}
       onMouseEnter={() => setHovered(true)}
@@ -215,7 +215,7 @@ function FeaturedProductItem({ p, navigate }) {
 function ClassifiedAdCard({ item, navigate }) {
   const [hovered, setHovered] = useState(false)
   return (
-    <div className="flex-shrink-0 w-[160px] cursor-pointer group"
+    <div className="flex-shrink-0 w-[160px] cursor-pointer group motion-card"
       onClick={() => navigate(`/product/${item._id}`)}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}>
@@ -242,7 +242,7 @@ function ClassifiedAdCard({ item, navigate }) {
 function PreOrderCard({ p, navigate }) {
   const [hovered, setHovered] = useState(false)
   return (
-    <div className="cursor-pointer group border border-[#f3f4f6] rounded p-2 hover:border-[#0080FF]/30 transition-colors"
+    <div className="cursor-pointer group border border-[#f3f4f6] rounded p-2 hover:border-[#0080FF]/30 transition-colors motion-card"
       onClick={() => navigate(`/product/${p._id}`)}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}>

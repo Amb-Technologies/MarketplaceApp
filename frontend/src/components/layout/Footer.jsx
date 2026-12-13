@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useState, useEffect } from 'react'
+import { VendoLogo } from '../brand/VendoBrand'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
 
@@ -47,9 +48,9 @@ const socialBgClass = {
 
 /* Default data (used while loading / if API fails) */
 const DEFAULT = {
-  descriptionTitle: 'Active eCommerce CMS | AN ONLINE SHOPPING PLATFORM WITH GREAT DEALS',
-  descriptionText: `Active eCommerce CMS is a leading online shopping site that brings you great deals, with platforms existing across Asia including Singapore, Thailand, Indonesia, Vietnam, Philippines, and Taiwan.`,
-  logoUrl: 'https://demo.activeitzone.com/ecommerce_repo/public/uploads/all/zJsc9TxAO0PSMyIBwBz1WXFLAsF9YlBrfYIsrYuv.svg',
+  descriptionTitle: 'Vendo | Everything You Need. One Place.',
+  descriptionText: 'Discover products, explore marketplace sellers and shop what you love — all in one convenient place.',
+  
   googlePlayUrl: 'https://play.google.com/store/apps',
   appStoreUrl: 'https://www.apple.com/app-store/',
   socialLinks: [
@@ -84,7 +85,7 @@ const DEFAULT = {
     { name: 'Login to Delivery Boy Panel', path: '/delivery-login' },
     { name: 'Download Delivery Boy App',   path: '/delivery-app' },
   ],
-  copyrightText: 'Active eCommerce CMS 2025',
+  copyrightText: '© Vendo. All rights reserved.',
 }
 
 export default function Footer() {
@@ -99,7 +100,7 @@ export default function Footer() {
 
   const {
     descriptionTitle, descriptionText,
-    logoUrl, googlePlayUrl, appStoreUrl,
+    googlePlayUrl, appStoreUrl,
     socialLinks, quickLinks, contact,
     myAccountLinks, sellerLinks, deliveryLinks,
     copyrightText,
@@ -110,11 +111,9 @@ export default function Footer() {
       {/* Footer Description */}
       <section className="bg-[#f5f5f5] border-t border-b border-gray-200 mt-auto">
         <div className="container mx-auto max-w-[1280px] px-4 py-8">
-          <h1 className="text-lg font-bold text-[#8d8d8d] mb-3">
-            {descriptionTitle}
-          </h1>
-          <p className="text-[13px] text-[#8d8d8d] text-justify leading-relaxed whitespace-pre-line">
-            {descriptionText}
+          <h1 className="text-lg font-bold text-[#8d8d8d] mb-3">Vendo — Everything You Need. One Place.</h1>
+          <p className="text-[13px] text-[#8d8d8d] text-justify leading-relaxed">
+            Discover products, explore marketplace sellers and shop what you love — all in one convenient place.
           </p>
         </div>
       </section>
@@ -170,14 +169,7 @@ export default function Footer() {
         <div className="container mx-auto max-w-[1280px] px-4">
           <div className="mb-4">
             <Link to="/">
-              {logoUrl && (
-                <img
-                  src={logoUrl}
-                  alt="Logo"
-                  className="h-11"
-                  onError={(e) => { e.target.style.display = 'none' }}
-                />
-              )}
+              <VendoLogo light showTagline className="scale-90 origin-left" />
             </Link>
           </div>
           <div className="flex justify-end">
@@ -197,29 +189,10 @@ export default function Footer() {
                   </li>
                 ))}
               </ul>
-              <h5 className="text-[14px] font-bold text-[#919199] uppercase mb-3">Mobile Apps</h5>
-              <div className="flex gap-3">
-                {googlePlayUrl && (
-                  <a href={googlePlayUrl} target="_blank" rel="noreferrer" className="hover:opacity-80 transition-opacity">
-                    <img
-                      src="https://demo.activeitzone.com/ecommerce_repo/public/assets/img/play.png"
-                      alt="Google Play"
-                      className="h-11"
-                      onError={(e) => { e.target.style.display = 'none' }}
-                    />
-                  </a>
-                )}
-                {appStoreUrl && (
-                  <a href={appStoreUrl} target="_blank" rel="noreferrer" className="hover:opacity-80 transition-opacity">
-                    <img
-                      src="https://demo.activeitzone.com/ecommerce_repo/public/assets/img/app.png"
-                      alt="App Store"
-                      className="h-11"
-                      onError={(e) => { e.target.style.display = 'none' }}
-                    />
-                  </a>
-                )}
-              </div>
+              <h5 className="text-[14px] font-bold text-[#919199] uppercase mb-3">Vendo on the go</h5>
+              <p className="max-w-[250px] text-[13px] leading-6 text-[#b5b5bf]">
+                Add Vendo to your device's home screen for a convenient app-like shopping experience.
+              </p>
             </div>
           </div>
         </div>
@@ -318,12 +291,8 @@ export default function Footer() {
       {/* Bottom Bar */}
       <div className="bg-black py-3">
         <div className="container mx-auto max-w-[1280px] px-4 flex flex-col md:flex-row items-center justify-between gap-2">
-          <p className="text-[13px] text-[#b5b5bf]">{copyrightText}</p>
-          <div className="flex items-center gap-2">
-            <img src="https://demo.activeitzone.com/ecommerce_repo/public/assets/img/payment-icon/pay.png" alt="Payment" className="h-5" onError={(e) => e.target.style.display='none'} />
-            <img src="https://demo.activeitzone.com/ecommerce_repo/public/assets/img/payment-icon/master.png" alt="Mastercard" className="h-5" onError={(e) => e.target.style.display='none'} />
-            <img src="https://demo.activeitzone.com/ecommerce_repo/public/assets/img/payment-icon/visa.png" alt="Visa" className="h-5" onError={(e) => e.target.style.display='none'} />
-          </div>
+          <p className="text-[13px] text-[#b5b5bf]">© {new Date().getFullYear()} Vendo. All rights reserved.</p>
+          <p className="text-[12px] text-[#b5b5bf]">A simpler way to discover and shop.</p>
         </div>
       </div>
     </footer>

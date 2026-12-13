@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { sampleRefunds } from '../data/sampleSellerData'
+import { sampleRefunds } from '../data/SampleSellerData'
 
 const SearchSvg = () => (
   <svg xmlns="http://www.w3.org/2000/svg" width="16.001" height="16" viewBox="0 0 16.001 16">

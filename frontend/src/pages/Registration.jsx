@@ -1,10 +1,9 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Container from '../components/common/Container'
+import { VendoLogo, VendoArtwork } from '../components/brand/VendoBrand'
 import { useAuth } from '../context/AuthContext'
 
-const LOGO  = '/src/images/Logo.png'
-const IMAGE = '/src/images/Reg.png'
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
 
 export default function Register() {
@@ -59,20 +58,16 @@ export default function Register() {
         <div className="grid grid-cols-1 lg:grid-cols-2 max-w-4xl mx-auto border border-gray-200">
 
           {/* LEFT IMAGE */}
-          <div className="hidden lg:block">
-            <img src={IMAGE} alt="register" className="w-full h-full object-cover" />
-          </div>
+          <div className="hidden p-4 lg:block"><VendoArtwork /></div>
 
           {/* RIGHT FORM */}
           <div className="p-5 sm:p-6 lg:p-6 flex flex-col justify-center">
 
             {/* LOGO */}
-            <div className="w-12 mb-2">
-              <img src={LOGO} alt="logo" className="w-full h-full object-contain" />
-            </div>
+            <div className="mb-4"><VendoLogo showTagline /></div>
 
             {/* TITLE */}
-            <h1 className="text-[20px] sm:text-[24px] font-bold text-[#0080FF] uppercase mb-3">
+            <h1 className="text-[20px] sm:text-[24px] font-bold text-[#14283F] uppercase mb-3">
               Create an account.
             </h1>
 

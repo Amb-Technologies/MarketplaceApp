@@ -54,7 +54,8 @@ const loginAs = (allowedRole) => async (req, res) => {
       },
     });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('API operation failed:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
 
@@ -117,7 +118,8 @@ export const login = async (req, res) => {
       },
     });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('API operation failed:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
 
@@ -172,7 +174,8 @@ export const registerUser = async (req, res) => {
       },
     });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('API operation failed:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
 
@@ -221,7 +224,8 @@ export const registerSeller = async (req, res) => {
       },
     });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('API operation failed:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
 
@@ -257,7 +261,8 @@ export const getUserProfile = async (req, res) => {
       }
     });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('API operation failed:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
 
@@ -304,7 +309,8 @@ export const updateProfile = async (req, res) => {
       },
     });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('API operation failed:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
 
@@ -339,7 +345,8 @@ export const updateAvatar = async (req, res) => {
       avatar: account.avatar
     });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('API operation failed:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
 
@@ -372,7 +379,8 @@ export const changePassword = async (req, res) => {
 
     res.json({ success: true, message: 'Password changed successfully' });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('API operation failed:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
 
@@ -427,7 +435,8 @@ export const addAddress = async (req, res) => {
     });
   } catch (err) {
     console.error('Add address error:', err);
-    res.status(500).json({ success: false, message: err.message });
+    console.error('API operation failed:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
 
@@ -485,7 +494,8 @@ export const updateAddress = async (req, res) => {
     });
   } catch (err) {
     console.error('Update address error:', err);
-    res.status(500).json({ success: false, message: err.message });
+    console.error('API operation failed:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
 
@@ -512,7 +522,8 @@ export const deleteAddress = async (req, res) => {
     });
   } catch (err) {
     console.error('Delete address error:', err);
-    res.status(500).json({ success: false, message: err.message });
+    console.error('API operation failed:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
 
@@ -587,7 +598,8 @@ export const changeEmailWithPassword = async (req, res) => {
     return res.json({ success: true, message: 'Email updated successfully', token, email: user.email });
   } catch (err) {
     console.error('Change email error:', err);
-    res.status(500).json({ success: false, message: err.message });
+    console.error('API operation failed:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
 
@@ -609,6 +621,7 @@ export const deleteAccount = async (req, res) => {
     res.json({ success: true, message: 'Account deleted successfully' });
   } catch (err) {
     console.error('Delete account error:', err);
-    res.status(500).json({ success: false, message: err.message });
+    console.error('API operation failed:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };

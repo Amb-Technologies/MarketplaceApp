@@ -5,46 +5,85 @@ import ProductReview from '../models/ProductReview.js';
 
 // POST /api/orders
 export const placeOrder = async (req, res) => {
+  const reservedStock = [];
   try {
     const userId = req.user.id;
     const { items, shippingAddress, paymentMethod, additionalInfo, deliveryType } = req.body;
 
-    if (!items || items.length === 0)
-      return res.status(400).json({ success: false, message: 'No items in order' });
+    if (!Array.isArray(items) || items.length === 0 || items.length > 50)
+      return res.status(400).json({ success: false, message: 'Order must contain between 1 and 50 items' });
 
+    const trustedItems = [];
     for (const item of items) {
+      const qty = Number(item.qty);
+      if (!Number.isInteger(qty) || qty < 1 || qty > 1000)
+        return res.status(400).json({ success: false, message: 'Invalid item quantity' });
       const product = await Product.findById(item.productId);
-      if (!product)
-        return res.status(404).json({ success: false, message: `Product not found: ${item.productId}` });
-      if (product.stockCount < item.qty)
-        return res.status(400).json({
-          success: false,
-          message: `Insufficient stock for "${product.title}". Available: ${product.stockCount}`,
-        });
+      if (!product || !product.published)
+        return res.status(404).json({ success: false, message: 'Product unavailable' });
+      if (product.stockCount < qty)
+        return res.status(400).json({ success: false, message: `Insufficient stock for "${product.title}". Available: ${product.stockCount}` });
+      trustedItems.push({
+        productId: product._id,
+        name: product.title,
+        image: product.image || '',
+        price: product.price,
+        originalPrice: product.price,
+        qty,
+        selectedVariant: typeof item.selectedVariant === 'string' ? item.selectedVariant.slice(0, 200) : '',
+        seller: product.seller || '',
+        brand: product.brand || '',
+        category: product.category || '',
+      });
     }
 
-    for (const item of items) {
-      await Product.findByIdAndUpdate(item.productId, { $inc: { stockCount: -item.qty } });
+    // Conditional updates prevent stock from becoming negative under concurrent checkouts.
+    for (const item of trustedItems) {
+      const updated = await Product.findOneAndUpdate(
+        { _id: item.productId, stockCount: { $gte: item.qty }, published: true },
+        { $inc: { stockCount: -item.qty } },
+        { new: true }
+      );
+      if (!updated) {
+        for (const reserved of reservedStock) await Product.findByIdAndUpdate(reserved.productId, { $inc: { stockCount: reserved.qty } });
+        reservedStock.length = 0;
+        return res.status(409).json({ success: false, message: 'Stock changed during checkout. Please review your cart.' });
+      }
+      reservedStock.push(item);
     }
 
-    const totalAmount = items.reduce((sum, i) => sum + i.price * i.qty, 0);
+    const totalAmount = trustedItems.reduce((sum, item) => sum + item.price * item.qty, 0);
+    const safeAddress = shippingAddress && typeof shippingAddress === 'object' ? {
+      name: String(shippingAddress.name || '').slice(0, 120),
+      email: String(shippingAddress.email || '').slice(0, 160),
+      phone: String(shippingAddress.phone || '').slice(0, 40),
+      address: String(shippingAddress.address || '').slice(0, 500),
+      city: String(shippingAddress.city || '').slice(0, 100),
+      state: String(shippingAddress.state || '').slice(0, 100),
+      country: String(shippingAddress.country || '').slice(0, 100),
+      postal_code: String(shippingAddress.postal_code || '').slice(0, 30),
+    } : {};
 
     const order = await Order.create({
       userId,
-      items,
+      items: trustedItems,
       totalAmount,
       status: 'pending',
       paymentStatus: 'unpaid',
-      shippingAddress: shippingAddress || {},
-      paymentMethod:   paymentMethod   || 'cash_on_delivery',
-      additionalInfo:  additionalInfo  || '',
-      deliveryType:    deliveryType    || 'home_delivery',
+      shippingAddress: safeAddress,
+      paymentMethod: ['cash_on_delivery'].includes(paymentMethod) ? paymentMethod : 'cash_on_delivery',
+      additionalInfo:  typeof additionalInfo === 'string' ? additionalInfo.slice(0, 1000) : '',
+      deliveryType:    ['home_delivery', 'pickup_point'].includes(deliveryType) ? deliveryType : 'home_delivery',
     });
 
     res.status(201).json({ success: true, data: order });
   } catch (err) {
+    for (const reserved of reservedStock) {
+      try { await Product.findByIdAndUpdate(reserved.productId, { $inc: { stockCount: reserved.qty } }); }
+      catch (rollbackError) { console.error('Stock rollback failed:', rollbackError); }
+    }
     console.error('placeOrder error:', err);
-    res.status(500).json({ success: false, message: err.message });
+    res.status(500).json({ success: false, message: 'Unable to place order' });
   }
 };
 
@@ -81,7 +120,8 @@ export const getUserOrders = async (req, res) => {
       },
     });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('API operation failed:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
 
@@ -107,7 +147,8 @@ export const getUserOrder = async (req, res) => {
 
     res.json({ success: true, data: obj });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('API operation failed:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
 
@@ -130,7 +171,8 @@ export const cancelUserOrder = async (req, res) => {
     await Order.findByIdAndDelete(order._id);
     res.json({ success: true, message: 'Order cancelled successfully' });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('API operation failed:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
 
@@ -173,7 +215,8 @@ export const reorderItems = async (req, res) => {
 
     res.status(201).json({ success: true, data: newOrder });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('API operation failed:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
 
@@ -195,7 +238,8 @@ export const getSellerOrders = async (req, res) => {
     });
     res.json({ success: true, data: filtered });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('API operation failed:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
 
@@ -228,7 +272,8 @@ export const updateOrderStatus = async (req, res) => {
     await order.save();
     res.json({ success: true, data: order });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('API operation failed:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
 
@@ -250,7 +295,8 @@ export const adminGetAllOrders = async (req, res) => {
 
     res.json({ success: true, data: enriched });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('API operation failed:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
 
@@ -274,7 +320,8 @@ export const adminGetOrder = async (req, res) => {
 
     res.json({ success: true, data: { ...obj, items: itemsEnriched } });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('API operation failed:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
 
@@ -293,7 +340,8 @@ export const adminUpdateOrderStatus = async (req, res) => {
 
     res.json({ success: true, data: order });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('API operation failed:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
 
@@ -312,7 +360,8 @@ export const adminUpdatePaymentStatus = async (req, res) => {
 
     res.json({ success: true, data: order });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('API operation failed:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
 
@@ -326,7 +375,8 @@ export const adminDeleteOrder = async (req, res) => {
 
     res.json({ success: true, message: 'Order deleted successfully' });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('API operation failed:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
 
@@ -354,7 +404,8 @@ export const sellerDeleteOrder = async (req, res) => {
 
     res.json({ success: true, message: 'Order deleted successfully' });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('API operation failed:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
 
@@ -381,7 +432,8 @@ export const sellerBulkDeleteOrders = async (req, res) => {
 
     res.json({ success: true, message: 'Orders deleted successfully' });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('API operation failed:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };
 
@@ -396,6 +448,7 @@ export const adminBulkDeleteOrders = async (req, res) => {
     await Order.deleteMany({ _id: { $in: ids } });
     res.json({ success: true, message: 'Orders deleted successfully' });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    console.error('API operation failed:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 };

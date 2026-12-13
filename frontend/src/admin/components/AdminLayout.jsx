@@ -36,7 +36,7 @@ export default function AdminLayout() {
         </main>
 
         <div className="bg-white text-center py-3 px-[15px] lg:px-[25px] mt-auto border-t border-[#f1f1f4]">
-          <p className="mb-0 text-[12px] text-[#232734]">© Active eCommerce CMS v10.8.0</p>
+          <p className="mb-0 text-[12px] text-[#232734]">© Vendo. All rights reserved.</p>
         </div>
       </div>
     </div>

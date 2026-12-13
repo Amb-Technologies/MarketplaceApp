@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "Vendo — Everything You Need. One Place.",
+  "short_name": "Vendo",
+  "description": "Discover products and shop from marketplace sellers with Vendo.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#ffffff",
+  "theme_color": "#14283F",
+  "icons": [
+    {
+      "src": "/vendo-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
