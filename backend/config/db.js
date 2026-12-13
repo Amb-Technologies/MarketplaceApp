@@ -6,6 +6,16 @@ const cache = globalThis.__vendoMongooseCache || {
 };
 globalThis.__vendoMongooseCache = cache;
 
+const logMongoError = (error) => {
+  // Never log the connection string or credentials.
+  console.error('MongoDB connection details:', {
+    name: error?.name || 'ConnectionError',
+    code: error?.code ?? null,
+    codeName: error?.codeName ?? null,
+    message: error?.message || 'No error message supplied',
+  });
+};
+
 const connectDB = async () => {
   const mongoUri = process.env.MONGODB_URI || process.env.MONGO_URI;
   const dbName = process.env.MONGODB_DATABASE || 'marketplaceapp';
@@ -30,7 +40,7 @@ const connectDB = async () => {
       return connection;
     }).catch((error) => {
       cache.promise = null;
-      console.error(`MongoDB connection failed: ${error.name || 'ConnectionError'}`);
+      logMongoError(error);
       throw error;
     });
   }
