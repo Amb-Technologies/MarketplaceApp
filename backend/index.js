@@ -47,7 +47,7 @@ app.use(cors({
   origin(origin, callback) {
     if (!origin) return callback(null, true);
     const developmentOrigin = process.env.NODE_ENV !== 'production' &&
-      /^https?:\\/\\/(localhost|127\\.0\\.0\\.1)(:\\d+)?$/.test(origin);
+      /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
     if (allowedOrigins.includes(origin) || developmentOrigin) return callback(null, true);
     return callback(new Error('Origin not allowed by CORS'));
   },
@@ -59,6 +59,8 @@ app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: false, limit: '1mb' }));
 
 // Connect lazily per invocation and reuse the warm serverless connection.
+app.get('/health', (req, res) => res.json({ service: 'Vendo API', status: 'online' }));
+
 app.use('/api', async (req, res, next) => {
   try {
     await connectDB();
@@ -68,6 +70,8 @@ app.use('/api', async (req, res, next) => {
     return res.status(503).json({ success: false, message: 'Database temporarily unavailable' });
   }
 });
+
+app.get('/api/health', (req, res) => res.json({ success: true, service: 'Vendo API', status: 'ok', database: 'connected' }));
 
 app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, max: 300 }));
 app.use('/uploads', express.static(path.join(__dirname, 'src/uploads'), {
