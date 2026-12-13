@@ -3,7 +3,10 @@ import path from 'path';
 import fs from 'fs';
 import crypto from 'crypto';
 
-const uploadDir = path.resolve(process.cwd(), 'src/uploads');
+// Vercel's deployed function filesystem is read-only except for /tmp.
+// This is temporary storage for smoke testing; production uploads should use
+// persistent object storage such as Cloudinary or Vercel Blob.
+const uploadDir = path.join('/tmp', 'vendo-uploads');
 if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
 
 const mimeByExtension = {
