@@ -1,0 +1,41 @@
+name: Seed Vendo demo accounts
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  seed-demo-data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: security-pwa-mobile
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci
+
+      - name: Seed Vendo demo accounts and products
+        working-directory: backend
+        env:
+          NODE_ENV: production
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          MONGODB_DATABASE: marketplaceapp
+          VENDO_ADMIN_PASSWORD: ${{ secrets.VENDO_ADMIN_PASSWORD }}
+          VENDO_SELLER_ONE_PASSWORD: ${{ secrets.VENDO_SELLER_ONE_PASSWORD }}
+          VENDO_SELLER_TWO_PASSWORD: ${{ secrets.VENDO_SELLER_TWO_PASSWORD }}
+          VENDO_BUYER_ONE_PASSWORD: ${{ secrets.VENDO_BUYER_ONE_PASSWORD }}
+          VENDO_BUYER_TWO_PASSWORD: ${{ secrets.VENDO_BUYER_TWO_PASSWORD }}
+        run: node scripts/seed-demo-accounts.js
