@@ -12,11 +12,6 @@ export default function Login_Admin() {
   const { login } = useAuth()
   const navigate = useNavigate()
 
-  const autoFillAdmin = () => {
-    setEmail('admin@example.com')
-    setPassword('123456')
-  }
-
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
@@ -144,29 +139,7 @@ export default function Login_Admin() {
                         </div>
                       </form>
 
-                      {/* DEMO MODE */}
-                      <div className="mb-[1.5rem]">
-                        <table className="w-full border-collapse" style={{ border: '1px solid #e4e6ef' }}>
-                          <tbody>
-                            <tr>
-                              <td className="px-[0.75rem] py-[0.65rem] text-[14px] text-[#3f4254] whitespace-nowrap" style={{ border: '1px solid #e4e6ef' }}>
-                                Admin Account
-                              </td>
-                              <td className="px-[0.75rem] py-[0.65rem] text-center" style={{ border: '1px solid #e4e6ef' }}>
-                                <button
-                                  type="button"
-                                  onClick={autoFillAdmin}
-                                  className="text-white text-[12px] px-[0.85rem] py-[0.4rem] rounded-[0.25rem] whitespace-nowrap"
-                                  style={{ backgroundColor: '#17c3f5' }}
-                                >
-                                  Copy credentials
-                                </button>
-                              </td>
-                            </tr>
-                          </tbody>
-                        </table>
                       </div>
-                    </div>
                   </div>
                 </div>
               </div>
