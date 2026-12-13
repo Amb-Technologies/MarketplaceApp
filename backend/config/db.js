@@ -1,26 +1,41 @@
 import mongoose from 'mongoose';
 
+const cache = globalThis.__vendoMongooseCache || {
+  connection: null,
+  promise: null,
+};
+globalThis.__vendoMongooseCache = cache;
+
 const connectDB = async () => {
   const mongoUri = process.env.MONGODB_URI || process.env.MONGO_URI;
   const dbName = process.env.MONGODB_DATABASE || 'marketplaceapp';
 
   if (!mongoUri) {
-    console.error('MongoDB connection failed: set MONGODB_URI in the backend environment.');
-    process.exit(1);
+    throw new Error('MONGODB_URI is not configured');
   }
 
-  try {
-    const conn = await mongoose.connect(mongoUri, {
+  if (mongoose.connection.readyState === 1) {
+    return mongoose.connection;
+  }
+
+  if (!cache.promise) {
+    cache.promise = mongoose.connect(mongoUri, {
       dbName,
       serverSelectionTimeoutMS: 10000,
+      maxPoolSize: 10,
+      minPoolSize: 0,
+    }).then((connection) => {
+      cache.connection = connection;
+      console.log(`MongoDB connected: ${connection.connection.host}/${dbName}`);
+      return connection;
+    }).catch((error) => {
+      cache.promise = null;
+      console.error(`MongoDB connection failed: ${error.name || 'ConnectionError'}`);
+      throw error;
     });
-
-    console.log(`MongoDB connected: ${conn.connection.host}/${dbName}`);
-  } catch (error) {
-    // Avoid logging the connection string or credentials.
-    console.error(`MongoDB connection failed: ${error.name || 'ConnectionError'}`);
-    process.exit(1);
   }
+
+  return cache.promise;
 };
 
 export default connectDB;
