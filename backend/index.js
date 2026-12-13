@@ -46,8 +46,17 @@ const allowedOrigins = (process.env.CORS_ORIGINS || '')
 app.use(cors({
   origin(origin, callback) {
     if (!origin) return callback(null, true);
-    const developmentOrigin = process.env.NODE_ENV !== 'production' &&
-      /^https?:\\/\\/(localhost|127\\.0\\.0\\.1)(:\\d+)?$/.test(origin);
+    let developmentOrigin = false;
+    if (process.env.NODE_ENV !== 'production' && origin) {
+      try {
+        const parsedOrigin = new URL(origin);
+        developmentOrigin =
+          ['http:', 'https:'].includes(parsedOrigin.protocol) &&
+          ['localhost', '127.0.0.1'].includes(parsedOrigin.hostname);
+      } catch {
+        developmentOrigin = false;
+      }
+    }
     if (allowedOrigins.includes(origin) || developmentOrigin) return callback(null, true);
     return callback(new Error('Origin not allowed by CORS'));
   },
