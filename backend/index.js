@@ -47,7 +47,7 @@ app.use(cors({
   origin(origin, callback) {
     if (!origin) return callback(null, true);
     const developmentOrigin = process.env.NODE_ENV !== 'production' &&
-      /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+      /^https?:\\/\\/(localhost|127\\.0\\.0\\.1)(:\\d+)?$/.test(origin);
     if (allowedOrigins.includes(origin) || developmentOrigin) return callback(null, true);
     return callback(new Error('Origin not allowed by CORS'));
   },
@@ -58,7 +58,7 @@ app.use(cors({
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: false, limit: '1mb' }));
 
-// Connect lazily per invocation and reuse the warm serverless connection.
+// Liveness endpoint does not depend on MongoDB.
 app.get('/health', (req, res) => res.json({ service: 'Vendo API', status: 'online' }));
 
 app.use('/api', async (req, res, next) => {
@@ -66,7 +66,12 @@ app.use('/api', async (req, res, next) => {
     await connectDB();
     return next();
   } catch (error) {
-    console.error('Database unavailable:', error?.name || 'ConnectionError');
+    console.error('Database unavailable:', {
+      name: error?.name || 'ConnectionError',
+      code: error?.code ?? null,
+      codeName: error?.codeName ?? null,
+      message: error?.message || 'No error message supplied',
+    });
     return res.status(503).json({ success: false, message: 'Database temporarily unavailable' });
   }
 });
@@ -110,7 +115,6 @@ app.use((err, req, res, next) => {
   return res.status(500).json({ success: false, message: 'Internal server error' });
 });
 
-// Vercel imports this app as a serverless function; local development keeps Express listening.
 if (process.env.VERCEL !== '1') {
   app.listen(port, () => console.log(`Server started on port ${port}`));
 }
