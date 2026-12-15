@@ -25,8 +25,8 @@ export default function AddNewSeller_Admin() {
   }
 
   const handleSave = async () => {
-    if (!form.fullName || !form.email || !form.phone || !form.password) {
-      alert('Please fill all required fields.')
+    if (!form.fullName.trim() || !form.email.trim() || !form.shopName.trim() || !form.phone.trim() || !form.password) {
+      alert('Please fill in your name, email, shop name, phone, and password.')
       return
     }
     setSaving(true)
