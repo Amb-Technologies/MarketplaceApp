@@ -7,6 +7,7 @@ const sellerSchema = new mongoose.Schema({
   isBanned:         { type: Boolean, default: false },
   email:           { type: String, required: true, unique: true, lowercase: true, trim: true },
   phone:           { type: String, required: true, trim: true },
+  address:         { type: String, default: '', trim: true },
   password:        { type: String, required: true },
   avatar:          { type: String, default: '' },
   isVerified:      { type: Boolean, default: false },
