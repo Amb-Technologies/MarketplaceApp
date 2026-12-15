@@ -6,6 +6,8 @@ import {
   loginSeller, 
   registerUser, 
   registerSeller,
+  getBootstrapStatus,
+  registerFirstAdmin,
   updateProfile, 
   changePassword,
   getUserProfile,
@@ -22,6 +24,8 @@ import { rateLimit } from '../middleware/rateLimit.js';
 const router = express.Router();
 
 // Auth routes
+router.get('/bootstrap-status', getBootstrapStatus);
+router.post('/register/first-admin', rateLimit({ windowMs: 60 * 60 * 1000, max: 3 }), registerFirstAdmin);
 router.post('/login', rateLimit({ windowMs: 15 * 60 * 1000, max: 10, message: 'Too many login attempts. Try again later.' }),           login);
 router.post('/login/admin', rateLimit({ windowMs: 15 * 60 * 1000, max: 10, message: 'Too many login attempts. Try again later.' }),     loginAdmin);
 router.post('/login/user', rateLimit({ windowMs: 15 * 60 * 1000, max: 10, message: 'Too many login attempts. Try again later.' }),      loginUser);

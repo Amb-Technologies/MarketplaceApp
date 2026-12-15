@@ -166,6 +166,7 @@ const SearchIcon = () => (
 
 const MENU_ITEMS = [
   { icon: <IconDashboard />, label: 'Dashboard', to: '/admin/dashboard', exact: true },
+  { icon: <IconCustomers />, label: 'Administrators', to: '/admin/admins' },
   {
     icon: <IconProducts />, label: 'Products', hasSubmenu: true,
     subItems: [

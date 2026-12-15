@@ -17,12 +17,21 @@ export const getAdmins = async (req, res) => {
 
 export const createAdmin = async (req, res) => {
   try {
-    const { fullName, email, phone, password, avatar } = req.body;
-    if (!fullName || !email || !phone || !password)
-      return res.status(400).json({ success: false, message: 'All fields required' });
-    const exists = await Admin.findOne({ email });
-    if (exists) return res.status(400).json({ success: false, message: 'Email already exists' });
-    const admin = await Admin.create({ fullName, email, phone, password: await hash(password), avatar: avatar || '' });
+    const { fullName, email, phone, password, avatar } = req.body || {};
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const cleanPhone = String(phone || '').trim();
+    if (!fullName?.trim() || !cleanEmail || !cleanPhone || !password)
+      return res.status(400).json({ success: false, message: 'Name, email, phone, and password are required' });
+    if (String(password).length < 8)
+      return res.status(400).json({ success: false, message: 'Password must be at least 8 characters' });
+    const [adminExists, userExists, sellerExists] = await Promise.all([
+      Admin.exists({ email: cleanEmail }),
+      User.exists({ email: cleanEmail }),
+      Seller.exists({ email: cleanEmail }),
+    ]);
+    if (adminExists || userExists || sellerExists)
+      return res.status(409).json({ success: false, message: 'Email is already registered to another account' });
+    const admin = await Admin.create({ fullName: fullName.trim(), email: cleanEmail, phone: cleanPhone, password: await hash(password), avatar: avatar || '' });
     res.status(201).json({ success: true, data: { ...admin.toObject(), password: undefined } });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 };
