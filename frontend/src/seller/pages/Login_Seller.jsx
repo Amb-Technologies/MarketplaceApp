@@ -22,12 +22,18 @@ export default function Login_Seller() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
       })
-      const data = await res.json()
+      const raw = await res.text()
+      let data
+      try { data = JSON.parse(raw) } catch {
+        throw new Error(res.status === 401 || res.status === 403
+          ? 'The server is restricting access. Please contact support.'
+          : 'The server returned an invalid response. Please try again shortly.')
+      }
       if (!data.success) { setError(data.message || 'Login failed'); setLoading(false); return }
       login(data.token, data.user, data.role)
       navigate('/seller/dashboard')
     } catch (err) {
-      setError('Network error. Please try again.')
+      setError(err.message || 'Unable to connect. Please try again.')
       setLoading(false)
     }
   }
