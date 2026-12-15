@@ -1,4 +1,5 @@
 import bcrypt from 'bcryptjs';
+import { timingSafeEqual } from 'node:crypto';
 import Admin  from '../models/Admin.js';
 import User   from '../models/User.js';
 import Seller from '../models/Seller.js';
@@ -144,6 +145,14 @@ export const registerFirstAdmin = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Name, email, phone, and password are required' });
     if (String(password).length < 8)
       return res.status(400).json({ success: false, message: 'Password must be at least 8 characters' });
+    const expectedSetupKey = process.env.ADMIN_BOOTSTRAP_SECRET || '';
+    const suppliedSetupKey = String(req.body?.setupKey || '');
+    if (Buffer.byteLength(expectedSetupKey, 'utf8') < 32)
+      return res.status(503).json({ success: false, message: 'Initial administrator setup has not been secured by the site owner yet.' });
+    const expectedKeyBuffer = Buffer.from(expectedSetupKey, 'utf8');
+    const suppliedKeyBuffer = Buffer.from(suppliedSetupKey, 'utf8');
+    if (expectedKeyBuffer.length !== suppliedKeyBuffer.length || !timingSafeEqual(expectedKeyBuffer, suppliedKeyBuffer))
+      return res.status(403).json({ success: false, message: 'Invalid administrator setup key' });
     if (!process.env.JWT_SECRET || Buffer.byteLength(process.env.JWT_SECRET, 'utf8') < 32)
       return res.status(503).json({ success: false, message: 'Authentication is not configured correctly. Please contact support.' });
     if (await Admin.exists({}) )
