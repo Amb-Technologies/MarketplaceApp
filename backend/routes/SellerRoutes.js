@@ -1,10 +1,68 @@
 import express from 'express';
 import Seller from '../models/Seller.js';
 import Review from '../models/Review.js';
-import { verifyToken, requireAdmin } from '../middleware/auth.js';
+import { verifyToken, requireAdmin, requireSeller, generateToken } from '../middleware/auth.js';
 import { rateLimit } from '../middleware/rateLimit.js';
 
 const router = express.Router();
+
+router.get('/shops', verifyToken, requireSeller, async (req, res) => {
+  try {
+    const seller = await Seller.findById(req.user.id).select('shopName shops');
+    if (!seller) return res.status(404).json({ success: false, message: 'Seller not found' });
+    if (!seller.shops?.length) {
+      seller.shops = [seller.shopName];
+      await seller.save();
+    }
+    return res.json({ success: true, data: { shops: seller.shops, activeShop: seller.shopName, limit: 2 } });
+  } catch {
+    return res.status(500).json({ success: false, message: 'Unable to load your shops' });
+  }
+});
+
+router.post('/shops', verifyToken, requireSeller, async (req, res) => {
+  try {
+    const shopName = String(req.body?.shopName || '').trim().replace(/\\s+/g, ' ');
+    if (shopName.length < 2 || shopName.length > 80)
+      return res.status(400).json({ success: false, message: 'Shop name must be between 2 and 80 characters' });
+    const seller = await Seller.findById(req.user.id).select('shopName shops');
+    if (!seller) return res.status(404).json({ success: false, message: 'Seller not found' });
+    const shops = seller.shops?.length ? seller.shops : [seller.shopName];
+    if (shops.some(name => name.toLowerCase() === shopName.toLowerCase()))
+      return res.status(409).json({ success: false, message: 'You already own a shop with that name' });
+    if (shops.length >= 2)
+      return res.status(403).json({ success: false, message: 'Your account can currently create a maximum of 2 shops' });
+    const updated = await Seller.findOneAndUpdate(
+      { _id: seller._id, $expr: { $lt: [{ $size: { $ifNull: ['$shops', []] } }, 2] } },
+      { $addToSet: { shops: shopName } },
+      { new: true }
+    ).select('shopName shops');
+    if (!updated) return res.status(409).json({ success: false, message: 'Shop limit reached. Refresh and try again.' });
+    if (!updated.shops.length) updated.shops = [updated.shopName];
+    return res.status(201).json({ success: true, data: { shops: updated.shops, activeShop: updated.shopName, limit: 2 } });
+  } catch {
+    return res.status(500).json({ success: false, message: 'Unable to create shop' });
+  }
+});
+
+router.patch('/shops/active', verifyToken, requireSeller, async (req, res) => {
+  try {
+    const shopName = String(req.body?.shopName || '').trim();
+    const seller = await Seller.findById(req.user.id);
+    if (!seller) return res.status(404).json({ success: false, message: 'Seller not found' });
+    if (seller.isBanned) return res.status(403).json({ success: false, message: 'This seller account is suspended' });
+    if (!seller.shops?.length) seller.shops = [seller.shopName];
+    if (!seller.shops.includes(shopName))
+      return res.status(403).json({ success: false, message: 'You do not own this shop' });
+    seller.shopName = shopName;
+    await seller.save();
+    const user = { id: seller._id.toString(), role: 'seller', email: seller.email, fullName: seller.fullName, phone: seller.phone || '', avatar: seller.avatar || '', shopName };
+    const token = generateToken(user);
+    return res.json({ success: true, token, user, data: { shops: seller.shops, activeShop: shopName, limit: 2 } });
+  } catch {
+    return res.status(500).json({ success: false, message: 'Unable to switch shop' });
+  }
+});
 
 router.get('/', async (req, res) => {
   try {
