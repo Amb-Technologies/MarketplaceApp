@@ -88,6 +88,89 @@ export const placeOrder = async (req, res) => {
 };
 
 
+// POST /api/orders/guest — public guest checkout
+export const placeGuestOrder = async (req, res) => {
+  const reservedStock = [];
+  try {
+    const { items, shippingAddress, paymentMethod, additionalInfo, deliveryType } = req.body;
+    if (!Array.isArray(items) || items.length === 0 || items.length > 50) {
+      return res.status(400).json({ success: false, message: 'Order must contain between 1 and 50 items' });
+    }
+
+    const address = shippingAddress && typeof shippingAddress === 'object' ? shippingAddress : {};
+    const guest = {
+      name: String(address.name || '').trim().slice(0, 120),
+      email: String(address.email || '').trim().toLowerCase().slice(0, 160),
+      phone: String(address.phone || '').trim().slice(0, 40),
+      address: String(address.address || '').trim().slice(0, 500),
+      city: String(address.city || '').trim().slice(0, 100),
+      state: String(address.state || '').trim().slice(0, 100),
+      country: String(address.country || '').trim().slice(0, 100),
+      postal_code: String(address.postal_code || '').trim().slice(0, 30),
+    };
+    if (!guest.name || !guest.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guest.email) ||
+        !guest.phone || !guest.address || !guest.country) {
+      return res.status(400).json({ success: false, message: 'Please provide your name, a valid email, phone, delivery address and country.' });
+    }
+    if (paymentMethod && paymentMethod !== 'cash_on_delivery') {
+      return res.status(400).json({ success: false, message: 'Cash on delivery is the only available payment method.' });
+    }
+
+    const trustedItems = [];
+    for (const item of items) {
+      const qty = Number(item.qty);
+      if (!Number.isInteger(qty) || qty < 1 || qty > 1000) {
+        return res.status(400).json({ success: false, message: 'Invalid item quantity' });
+      }
+      const product = await Product.findById(item.productId);
+      if (!product || !product.published) {
+        return res.status(404).json({ success: false, message: 'Product unavailable' });
+      }
+      if (product.stockCount < qty) {
+        return res.status(400).json({ success: false, message: `Insufficient stock for "${product.title}". Available: ${product.stockCount}` });
+      }
+      trustedItems.push({
+        productId: product._id, name: product.title, image: product.image || '',
+        price: product.price, originalPrice: product.price, qty,
+        selectedVariant: typeof item.selectedVariant === 'string' ? item.selectedVariant.slice(0, 200) : '',
+        seller: product.seller || '', brand: product.brand || '', category: product.category || '',
+      });
+    }
+
+    for (const item of trustedItems) {
+      const updated = await Product.findOneAndUpdate(
+        { _id: item.productId, stockCount: { $gte: item.qty }, published: true },
+        { $inc: { stockCount: -item.qty } }, { new: true }
+      );
+      if (!updated) {
+        for (const reserved of reservedStock) {
+          await Product.findByIdAndUpdate(reserved.productId, { $inc: { stockCount: reserved.qty } });
+        }
+        reservedStock.length = 0;
+        return res.status(409).json({ success: false, message: 'Stock changed during checkout. Please review your cart.' });
+      }
+      reservedStock.push(item);
+    }
+
+    const totalAmount = trustedItems.reduce((sum, item) => sum + item.price * item.qty, 0);
+    const order = await Order.create({
+      items: trustedItems, totalAmount, status: 'pending', paymentStatus: 'unpaid',
+      shippingAddress: guest, paymentMethod: 'cash_on_delivery',
+      additionalInfo: typeof additionalInfo === 'string' ? additionalInfo.slice(0, 1000) : '',
+      deliveryType: ['home_delivery', 'pickup_point'].includes(deliveryType) ? deliveryType : 'home_delivery',
+    });
+    return res.status(201).json({ success: true, data: order, guest: true });
+  } catch (err) {
+    for (const reserved of reservedStock) {
+      try { await Product.findByIdAndUpdate(reserved.productId, { $inc: { stockCount: reserved.qty } }); }
+      catch (rollbackError) { console.error('Guest stock rollback failed:', rollbackError); }
+    }
+    console.error('placeGuestOrder error:', err);
+    return res.status(500).json({ success: false, message: 'Unable to place order' });
+  }
+};
+
+
 // GET /api/orders/my-orders  (user)
 export const getUserOrders = async (req, res) => {
   try {
