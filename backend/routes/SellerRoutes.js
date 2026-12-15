@@ -27,7 +27,8 @@ router.post('/shops', verifyToken, requireSeller, async (req, res) => {
       return res.status(400).json({ success: false, message: 'Shop name must be between 2 and 80 characters' });
     const seller = await Seller.findById(req.user.id).select('shopName shops');
     if (!seller) return res.status(404).json({ success: false, message: 'Seller not found' });
-    const shops = seller.shops?.length ? seller.shops : [seller.shopName];
+    if (!seller.shops?.length) { seller.shops = [seller.shopName]; await seller.save(); }
+    const shops = seller.shops;
     if (shops.some(name => name.toLowerCase() === shopName.toLowerCase()))
       return res.status(409).json({ success: false, message: 'You already own a shop with that name' });
     if (shops.length >= 2)
