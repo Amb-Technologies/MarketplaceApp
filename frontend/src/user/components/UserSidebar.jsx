@@ -210,7 +210,7 @@ function SubMenu({ items, open }) {
           <NavLink
             to={to}
             className={({ isActive }) =>
-              `flex items-center px-[1rem] py-[0.5rem] text-[0.875rem] no-underline ${
+              `flex items-center px-3 md:px-[1rem] py-2.5 md:py-[0.5rem] text-[0.8rem] md:text-[0.875rem] no-underline rounded-lg md:rounded-none border md:border-0 border-[#e5e7eb] bg-white md:bg-transparent ${
                 isActive ? 'text-[#0080ff] font-semibold' : 'text-[#292933] hover:text-[#0080ff]'
               }`
             }
@@ -230,7 +230,7 @@ function NavItem({ icon, label, to, badge, subItems }) {
 
   if (subItems) {
     return (
-      <li className="block">
+      <li className="block flex-shrink-0">
         <span
           className="flex items-center px-[1rem] py-[0.5rem] text-[0.875rem] text-[#292933] cursor-pointer hover:text-[#0080ff]"
           onClick={() => setOpen((o) => !o)}
@@ -245,11 +245,11 @@ function NavItem({ icon, label, to, badge, subItems }) {
   }
 
   return (
-    <li className="block">
+    <li className="block flex-shrink-0">
       <NavLink
         to={to}
         className={({ isActive }) =>
-          `flex items-center px-[1rem] py-[0.5rem] text-[0.875rem] no-underline ${
+          `flex items-center px-3 md:px-[1rem] py-2.5 md:py-[0.5rem] text-[0.8rem] md:text-[0.875rem] no-underline rounded-lg md:rounded-none border md:border-0 border-[#e5e7eb] bg-white md:bg-transparent ${
             isActive ? 'text-[#0080ff] font-semibold [&_svg_path]:fill-[#0080ff] [&_svg_rect]:fill-[#0080ff]' : 'text-[#292933] hover:text-[#0080ff]'
           }`
         }
@@ -342,8 +342,8 @@ export default function UserSidebar() {
   }
 
   return (
-    <div className="relative z-[1] rounded-none w-[260px] flex-shrink-0">
-      <div className="overflow-auto px-[1.5rem] pb-[1.5rem]">
+    <div className="relative z-[1] rounded-none w-full md:w-[260px] flex-shrink-0">
+      <div className="overflow-hidden md:overflow-auto px-0 md:px-[1.5rem] pb-2 md:pb-[1.5rem]">
 
         {/* Customer Info */}
         <div className="hidden md:block p-[1.5rem] text-center mb-[1.5rem] border-b border-[#dfdfe6] relative">
@@ -383,6 +383,10 @@ export default function UserSidebar() {
           >
             Sign Out
           </button>
+          <button
+            className="md:hidden mt-2 px-3 py-2 text-xs font-semibold text-red-600 border border-red-100 rounded-lg"
+            onClick={handleLogout}
+          >Sign Out</button>
         </div>
       </div>
     </div>
