@@ -243,12 +243,11 @@ export default function AllSellers_Admin() {
   }
 
   const handleToggle = (id, val) => {
-    
-    if (!val) {
-      setSellers((prev) => prev.filter((s) => s._id !== id))
-    } else {
-      setSellers((prev) => prev.map((s) => s._id === id ? { ...s, isVerified: val } : s))
-    }
+    setSellers((prev) => prev.map((s) => s._id === id ? { ...s, isVerified: val } : s))
+  }
+
+  const handleBan = (id, isBanned) => {
+    setSellers((prev) => prev.map((s) => s._id === id ? { ...s, isBanned } : s))
   }
 
   const filtered = sellers.filter((s) => {
@@ -393,6 +392,7 @@ export default function AllSellers_Admin() {
                   onCheck={(v) => setChecks((prev) => ({ ...prev, [s._id]: v }))}
                   onDelete={handleDelete}
                   onToggle={handleToggle}
+                  onBan={handleBan}
                   productCountMap={productCountMap} />
               ))}
             </tbody>
