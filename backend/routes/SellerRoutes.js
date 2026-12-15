@@ -22,7 +22,7 @@ router.get('/shops', verifyToken, requireSeller, async (req, res) => {
 
 router.post('/shops', verifyToken, requireSeller, async (req, res) => {
   try {
-    const shopName = String(req.body?.shopName || '').trim().replace(/\\s+/g, ' ');
+    const shopName = String(req.body?.shopName || '').trim().replace(/\s+/g, ' ');
     if (shopName.length < 2 || shopName.length > 80)
       return res.status(400).json({ success: false, message: 'Shop name must be between 2 and 80 characters' });
     const seller = await Seller.findById(req.user.id).select('shopName shops');
