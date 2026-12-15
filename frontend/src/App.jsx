@@ -237,7 +237,7 @@ function Layout() {
         <Route path="/admin/pages/login"   element={<Login_Admin />} />
         <Route path="/user/pages/login"    element={<Login_User />} />
         <Route path="/seller/pages/login"  element={<Login_Seller />} />
-        <Route path="/seller/pages/registration" element={<Registration_Seller />} />
+        <Route path="/seller/pages/registration" element={<Registration />} />
       </Routes>
     )
   }
