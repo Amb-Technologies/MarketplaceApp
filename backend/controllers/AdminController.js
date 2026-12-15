@@ -67,21 +67,71 @@ export const getUsers = async (req, res) => {
 
 export const createUser = async (req, res) => {
   try {
-    const { fullName, email, phone, password, avatar } = req.body;
-    if (!fullName || !password) return res.status(400).json({ success: false, message: 'Full name and password required' });
-    const user = await User.create({ fullName, email: email || '', phone: phone || '', password: await hash(password), avatar: avatar || '' });
+    const { fullName, email, phone, password, avatar } = req.body || {};
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const cleanPhone = String(phone || '').trim();
+    if (!String(fullName || '').trim() || !password || (!cleanEmail && !cleanPhone))
+      return res.status(400).json({ success: false, message: 'Name, password, and an email or phone number are required' });
+    if (String(password).length < 8)
+      return res.status(400).json({ success: false, message: 'Password must be at least 8 characters' });
+    if (cleanEmail) {
+      const [userExists, sellerExists, adminExists] = await Promise.all([
+        User.exists({ email: cleanEmail }), Seller.exists({ email: cleanEmail }), Admin.exists({ email: cleanEmail }),
+      ]);
+      if (userExists || sellerExists || adminExists)
+        return res.status(409).json({ success: false, message: 'Email is already registered to another account' });
+    }
+    const user = await User.create({
+      fullName: String(fullName).trim(), email: cleanEmail, phone: cleanPhone,
+      password: await hash(password), avatar: avatar || '',
+    });
     res.status(201).json({ success: true, data: { ...user.toObject(), password: undefined } });
-  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+  } catch (err) {
+    console.error('Unable to create customer:', err?.name, err?.code);
+    res.status(500).json({ success: false, message: 'Unable to create customer' });
+  }
 };
 
 export const updateUser = async (req, res) => {
   try {
-    const { password, ...rest } = req.body;
-    if (password) rest.password = await hash(password);
-    const user = await User.findByIdAndUpdate(req.params.id, rest, { new: true }).select('-password');
+    const user = await User.findById(req.params.id);
     if (!user) return res.status(404).json({ success: false, message: 'User not found' });
-    res.json({ success: true, data: user });
-  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+    const { fullName, email, phone, avatar, password, verificationStatus, isBanned } = req.body || {};
+    if (fullName !== undefined) {
+      if (!String(fullName).trim()) return res.status(400).json({ success: false, message: 'Name is required' });
+      user.fullName = String(fullName).trim();
+    }
+    if (email !== undefined) {
+      const cleanEmail = String(email || '').trim().toLowerCase();
+      if (cleanEmail) {
+        const [otherUser, seller, admin] = await Promise.all([
+          User.exists({ _id: { $ne: user._id }, email: cleanEmail }),
+          Seller.exists({ email: cleanEmail }), Admin.exists({ email: cleanEmail }),
+        ]);
+        if (otherUser || seller || admin)
+          return res.status(409).json({ success: false, message: 'Email is already registered to another account' });
+      }
+      user.email = cleanEmail;
+    }
+    if (phone !== undefined) user.phone = String(phone || '').trim();
+    if (avatar !== undefined) user.avatar = String(avatar || '');
+    if (verificationStatus !== undefined) {
+      if (!['verified', 'unverified'].includes(verificationStatus))
+        return res.status(400).json({ success: false, message: 'Invalid verification status' });
+      user.verificationStatus = verificationStatus;
+    }
+    if (isBanned !== undefined) user.isBanned = !!isBanned;
+    if (password) {
+      if (String(password).length < 8)
+        return res.status(400).json({ success: false, message: 'Password must be at least 8 characters' });
+      user.password = await hash(password);
+    }
+    await user.save();
+    res.json({ success: true, data: await User.findById(user._id).select('-password') });
+  } catch (err) {
+    console.error('Unable to update customer:', err?.name, err?.code);
+    res.status(500).json({ success: false, message: 'Unable to update customer' });
+  }
 };
 
 export const deleteUser = async (req, res) => {
@@ -172,9 +222,18 @@ export const createSeller = async (req, res) => {
     const { fullName, shopName, email, phone, password, avatar } = req.body;
     if (!fullName || !shopName || !email || !phone || !password)
       return res.status(400).json({ success: false, message: 'All fields required' });
-    const exists = await Seller.findOne({ email });
-    if (exists) return res.status(400).json({ success: false, message: 'Email already exists' });
-    const seller = await Seller.create({ fullName, shopName, shops: [shopName], email, phone, password: await hash(password), avatar: avatar || '' });
+    const cleanEmail = String(email).trim().toLowerCase();
+    const cleanShopName = String(shopName).trim().replace(/\\s+/g, ' ');
+    if (String(password).length < 8)
+      return res.status(400).json({ success: false, message: 'Password must be at least 8 characters' });
+    if (cleanShopName.length < 2 || cleanShopName.length > 80)
+      return res.status(400).json({ success: false, message: 'Shop name must be between 2 and 80 characters' });
+    const [sellerExists, userExists, adminExists] = await Promise.all([
+      Seller.exists({ email: cleanEmail }), User.exists({ email: cleanEmail }), Admin.exists({ email: cleanEmail }),
+    ]);
+    if (sellerExists || userExists || adminExists)
+      return res.status(409).json({ success: false, message: 'Email is already registered to another account' });
+    const seller = await Seller.create({ fullName: fullName.trim(), shopName: cleanShopName, shops: [cleanShopName], email: cleanEmail, phone: phone.trim(), password: await hash(password), avatar: avatar || '' });
     res.status(201).json({ success: true, data: { ...seller.toObject(), password: undefined } });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 };
