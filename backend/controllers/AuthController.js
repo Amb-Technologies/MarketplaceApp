@@ -280,7 +280,7 @@ export const registerSeller = async (req, res) => {
       return res.status(409).json({ success: false, message: 'Email or phone number is already registered' });
 
     const seller = await Seller.create({
-      fullName: fullName.trim(), shopName: shopName.trim(), email: cleanEmail, phone: cleanPhone,
+      fullName: fullName.trim(), shopName: shopName.trim(), shops: [shopName.trim()], email: cleanEmail, phone: cleanPhone,
       password: await bcrypt.hash(password, 12), avatar: '',
     });
     const safeUser = { id: seller._id.toString(), fullName: seller.fullName, email: seller.email, shopName: seller.shopName, phone: seller.phone, avatar: '' };
