@@ -297,6 +297,7 @@ export default function Checkout() {
                         <select value={form.country} onChange={e => set('country', e.target.value)}
                           className={`${inputCls} mb-0 appearance-none bg-white`} required>
                           <option value="">Select your country</option>
+                          <option value="Nigeria">Nigeria</option>
                           <option value="BD">Bangladesh</option>
                           <option value="IN">India</option>
                           <option value="US">United States</option>
@@ -317,7 +318,7 @@ export default function Checkout() {
                         value={form.postal_code} onChange={e => set('postal_code', e.target.value)} required />
                     </FormRow>
                     <FormRow label="Phone" required>
-                      <input type="tel" className={inputCls} placeholder="+880 1XXX-XXXXXX"
+                      <input type="tel" className={inputCls} placeholder="+234 800 000 0000"
                         value={form.phone} onChange={e => set('phone', e.target.value)} required />
                     </FormRow>
                   </div>
@@ -356,7 +357,7 @@ export default function Checkout() {
                           <div className="md:w-1/2 mb-2">
                             <h6 className="text-sm font-bold mt-3 mb-3 text-[#292933]">Choose Delivery Type</h6>
                             <div className="flex gap-3 flex-wrap">
-                              {[{ value: 'home_delivery', label: 'Home Delivery' }, { value: 'pickup', label: 'Pickup Point' }].map(opt => (
+                              {[{ value: 'home_delivery', label: 'Home Delivery' }, { value: 'pickup_point', label: 'Pickup Point' }].map(opt => (
                                 <label key={opt.value} className="cursor-pointer">
                                   <input type="radio" name="shipping_type" value={opt.value}
                                     checked={form.delivery_type === opt.value}
