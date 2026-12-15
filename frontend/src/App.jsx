@@ -69,6 +69,7 @@ import ProductReviews_Admin     from './admin/pages/ProductReviews_Admin';
 import HomeSettings_Admin       from './admin/pages/HomeSettings_Admin';
 import ViewOrder_Admin          from './admin/pages/ViewOrder_Admin';
 import Profile_Admin          from './admin/pages/Profile_Admin';
+import AdminAccounts_Admin from './admin/pages/AdminAccounts_Admin';
 
 // Seller Panel
 import SellerLayout       from './seller/components/SellerLayout'
@@ -156,6 +157,7 @@ function Layout() {
 
              {/* Profile */} 
             <Route path="profile" element={<Profile_Admin />} />
+            <Route path="admins" element={<AdminAccounts_Admin />} />
 
             {/* Customers */}
             <Route path="customers/list"             element={<Customers_Admin />} />
