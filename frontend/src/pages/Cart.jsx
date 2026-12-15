@@ -170,14 +170,14 @@ export default function Cart() {
 
                         return (
                           <li key={key} className="list-none px-0 border-b border-[#f3f4f6] last:border-b-0">
-                            <div className="flex items-center gap-2 py-3">
+                            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 py-3">
 
                               <div className="flex-shrink-0">
                                 <input type="checkbox" checked={selected.includes(key)} onChange={() => toggleItem(key)}
                                   className="w-[14px] h-[14px] accent-[#0080FF]" />
                               </div>
 
-                              <div className="flex items-center gap-2 flex-1 min-w-0 md:w-5/12 lg:flex-[0_0_42%]">
+                              <div className="flex items-center gap-2 flex-1 min-w-[calc(100%-32px)] sm:min-w-0 md:w-5/12 lg:flex-[0_0_42%]">
                                 <img src={item.image || PH} alt={item.title}
                                   className="w-16 h-16 object-cover flex-shrink-0 rounded border border-[#f3f4f6]"
                                   onError={e => e.target.src = PH} />
@@ -237,7 +237,7 @@ export default function Cart() {
 
           {/* RIGHT: Order Summary */}
           <div className="w-full lg:w-[320px] xl:w-[340px] flex-shrink-0" id="cart_summary">
-            <div className="sticky top-20">
+            <div className="lg:sticky lg:top-20">
               <div className="border border-[#e5e7eb] bg-white rounded">
                 <div className="px-4 pt-4 pb-1">
                   <h3 className="text-base font-bold text-[#292933]">Order Summary</h3>

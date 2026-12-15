@@ -276,13 +276,32 @@ export default function Home() {
   const [todayDealIndex, setTodayDealIndex] = useState(0)
 
   useEffect(() => {
-    fetch(`${API_URL}/home`)
-      .then(r => r.json())
-      .then(json => { setHome(json); setLoading(false) })
-      .catch(() => setLoading(false))
+    let active = true
+    const loadHome = async () => {
+      try {
+        const response = await fetch(`${API_URL}/home`)
+        const json = response.ok ? await response.json() : {}
+        let nextHome = json || {}
+        // Always give the public storefront a product grid, even before admins curate homepage sections.
+        if (!Array.isArray(nextHome.allProducts) || nextHome.allProducts.length === 0) {
+          const productsResponse = await fetch(`${API_URL}/products?limit=12&sortBy=newest`)
+          if (productsResponse.ok) {
+            const productsData = await productsResponse.json()
+            nextHome = { ...nextHome, allProducts: productsData.products || [] }
+          }
+        }
+        if (active) setHome(nextHome)
+      } catch {
+        if (active) setHome({ allProducts: [] })
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+    loadHome()
+    return () => { active = false }
   }, [])
 
-  if (loading) return null  
+  if (loading) return <div className="min-h-[45vh] flex items-center justify-center text-sm text-gray-500">Loading Vendo marketplace…</div>  
 
   /* destructure with safe fallbacks */
   const {

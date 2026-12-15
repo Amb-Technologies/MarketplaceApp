@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { useParams, Link, useNavigate, useLocation } from 'react-router-dom'
 import Container from '../components/common/Container'
-import { useAuth } from '../context/AuthContext'
 
 const PH      = '/src/images/Placeholder.png'
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
@@ -66,7 +65,6 @@ export default function ProductDetails() {
   const { id }   = useParams()
   const navigate = useNavigate()
   const location = useLocation()
-  const { isLoggedIn } = useAuth()
 
   const flashDiscountedPrice = location.state?.discountedPrice ?? null
 
@@ -82,7 +80,6 @@ export default function ProductDetails() {
   const [isBuying,        setIsBuying]        = useState(false)
   const [activeTab,       setActiveTab]       = useState('description')
   const [showCartModal,   setShowCartModal]   = useState(false)
-  const [loginAlert,      setLoginAlert]      = useState(false)
 
   // Reviews state
   const [reviews,    setReviews]    = useState([])
@@ -179,17 +176,6 @@ export default function ProductDetails() {
     return variants.join(' / ')
   }
 
-  /*  Guard: must be logged in */
-  const guardLogin = () => {
-    if (!isLoggedIn) {
-      setLoginAlert(true)
-      setTimeout(() => setLoginAlert(false), 3500)
-      return false
-    }
-    return true
-  }
-
-
   /* Add to cart (localStorage) */
   const saveToCart = () => {
     const cart = JSON.parse(localStorage.getItem('cart') || '[]')
@@ -214,7 +200,7 @@ export default function ProductDetails() {
   }
 
   const handleAddToCart = () => {
-    if (isOutOfStock || !guardLogin()) return
+    if (isOutOfStock) return
     setIsAdding(true)
     try {
       saveToCart()
@@ -224,7 +210,7 @@ export default function ProductDetails() {
   }
 
   const handleBuyNow = () => {
-    if (isOutOfStock || !guardLogin()) return
+    if (isOutOfStock) return
     setIsBuying(true)
     try {
       const item = {
@@ -305,17 +291,6 @@ export default function ProductDetails() {
         />
       )}
 
-
-      {/* Login alert toast */}
-      {loginAlert && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-red-500 text-white text-[13px] font-semibold px-5 py-3 rounded-lg shadow-xl flex items-center gap-2">
-          <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-              d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
-          </svg>
-          Please <Link to="/login" className="underline font-bold mx-1">login</Link> to place an order
-        </div>
-      )}
 
 
       {/* PRODUCT SECTION */}

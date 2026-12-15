@@ -206,11 +206,11 @@ function SubMenu({ items, open }) {
   return (
     <ul className="list-none pl-[2rem] m-0">
       {items.map(({ label, to }) => (
-        <li className="block" key={label}>
+        <li className="block flex-shrink-0" key={label}>
           <NavLink
             to={to}
             className={({ isActive }) =>
-              `flex items-center px-[1rem] py-[0.5rem] text-[0.875rem] no-underline ${
+              `flex items-center px-3 md:px-[1rem] py-2.5 md:py-[0.5rem] text-[0.8rem] md:text-[0.875rem] no-underline rounded-lg md:rounded-none border md:border-0 border-[#e5e7eb] bg-white md:bg-transparent ${
                 isActive ? 'text-[#0080ff] font-semibold' : 'text-[#292933] hover:text-[#0080ff]'
               }`
             }
@@ -230,7 +230,7 @@ function NavItem({ icon, label, to, badge, subItems }) {
 
   if (subItems) {
     return (
-      <li className="block">
+      <li className="block flex-shrink-0">
         <span
           className="flex items-center px-[1rem] py-[0.5rem] text-[0.875rem] text-[#292933] cursor-pointer hover:text-[#0080ff]"
           onClick={() => setOpen((o) => !o)}
@@ -245,11 +245,11 @@ function NavItem({ icon, label, to, badge, subItems }) {
   }
 
   return (
-    <li className="block">
+    <li className="block flex-shrink-0">
       <NavLink
         to={to}
         className={({ isActive }) =>
-          `flex items-center px-[1rem] py-[0.5rem] text-[0.875rem] no-underline ${
+          `flex items-center px-3 md:px-[1rem] py-2.5 md:py-[0.5rem] text-[0.8rem] md:text-[0.875rem] no-underline rounded-lg md:rounded-none border md:border-0 border-[#e5e7eb] bg-white md:bg-transparent ${
             isActive ? 'text-[#0080ff] font-semibold [&_svg_path]:fill-[#0080ff] [&_svg_rect]:fill-[#0080ff]' : 'text-[#292933] hover:text-[#0080ff]'
           }`
         }
@@ -329,9 +329,9 @@ export default function UserSidebar() {
 
   if (loading) {
     return (
-      <div className="relative z-[1] rounded-none w-[260px] flex-shrink-0">
-        <div className="overflow-auto px-[1.5rem] pb-[1.5rem]">
-          <div className="p-[1.5rem] text-center mb-[1.5rem] border-b border-[#dfdfe6]">
+      <div className="relative z-[1] rounded-none w-full md:w-[260px] flex-shrink-0">
+        <div className="overflow-hidden md:overflow-auto px-0 md:px-[1.5rem] pb-2 md:pb-[1.5rem]">
+          <div className="hidden md:block p-[1.5rem] text-center mb-[1.5rem] border-b border-[#dfdfe6]">
             <div className="inline-block w-[64px] h-[64px] rounded-full overflow-hidden mb-[1rem] bg-gray-200 animate-pulse"></div>
             <div className="h-4 bg-gray-200 rounded w-32 mx-auto mb-2 animate-pulse"></div>
             <div className="h-3 bg-gray-200 rounded w-24 mx-auto animate-pulse"></div>
@@ -342,11 +342,11 @@ export default function UserSidebar() {
   }
 
   return (
-    <div className="relative z-[1] rounded-none w-[260px] flex-shrink-0">
-      <div className="overflow-auto px-[1.5rem] pb-[1.5rem]">
+    <div className="relative z-[1] rounded-none w-full md:w-[260px] flex-shrink-0">
+      <div className="overflow-hidden md:overflow-auto px-0 md:px-[1.5rem] pb-2 md:pb-[1.5rem]">
 
         {/* Customer Info */}
-        <div className="p-[1.5rem] text-center mb-[1.5rem] border-b border-[#dfdfe6] relative">
+        <div className="hidden md:block p-[1.5rem] text-center mb-[1.5rem] border-b border-[#dfdfe6] relative">
           <span className="inline-block w-[64px] h-[64px] rounded-full overflow-hidden mb-[1rem]">
             <img
               src={avatarUrl}
@@ -366,7 +366,7 @@ export default function UserSidebar() {
 
         {/* Navigation Menu */}
         <div>
-          <ul className="list-none p-0 m-0 mb-[1rem] pb-[1rem] border-b border-[#dfdfe6]">
+          <ul className="list-none p-0 m-0 mb-2 md:mb-[1rem] pb-2 md:pb-[1rem] border-b border-[#dfdfe6] flex md:block gap-2 overflow-x-auto no-scrollbar whitespace-nowrap">
 
             <NavItem icon={<IconDashboard />} label="Dashboard" to="/user/dashboard" />
             <NavItem icon={<IconPurchaseHistory />} label="Purchase History" to="/user/purchase-history" />
@@ -378,11 +378,15 @@ export default function UserSidebar() {
 
           {/* Sign Out */}
           <button
-            className="block w-full bg-[#0080ff] hover:bg-[#0066cc] text-white text-[14px] font-bold py-[0.5rem] px-[1rem] mb-[3rem] md:mb-0 rounded-[25px] border-0"
+            className="hidden md:block w-full bg-[#0080ff] hover:bg-[#0066cc] text-white text-[14px] font-bold py-[0.5rem] px-[1rem] mb-[3rem] md:mb-0 rounded-[25px] border-0"
             onClick={handleLogout}
           >
             Sign Out
           </button>
+          <button
+            className="md:hidden mt-2 px-3 py-2 text-xs font-semibold text-red-600 border border-red-100 rounded-lg"
+            onClick={handleLogout}
+          >Sign Out</button>
         </div>
       </div>
     </div>

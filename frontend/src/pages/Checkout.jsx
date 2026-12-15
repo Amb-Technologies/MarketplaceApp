@@ -44,7 +44,7 @@ function AccordionCard({ title, iconColor, open, onToggle, children, style }) {
       <div className="flex items-center justify-between px-4 py-3 xl:py-4 cursor-pointer select-none" onClick={onToggle}>
         <div className="flex items-center gap-2">
           <CircleCheck color={iconColor} />
-          <span className="text-[19px] font-bold text-[#292933] ml-2">{title}</span>
+          <span className="text-[16px] sm:text-[19px] font-bold text-[#292933] ml-2">{title}</span>
         </div>
         <svg className={`w-[18px] h-[18px] text-[#6b7280] transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
           fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -80,6 +80,7 @@ export default function Checkout() {
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
   const [orderSuccess, setOrderSuccess] = useState(false)
+  const [orderReference, setOrderReference] = useState('')
 
   const [openShipping, setOpenShipping] = useState(true)
   const [openDelivery, setOpenDelivery] = useState(true)
@@ -89,7 +90,7 @@ export default function Checkout() {
     name:            user?.fullName || '',
     email:           user?.email    || '',
     address:         '',
-    country:         '',
+    country:         'Nigeria',
     state:           '',
     city:            '',
     postal_code:     '',
@@ -116,10 +117,6 @@ export default function Checkout() {
     if (header) observer.observe(header)
     return () => observer.disconnect()
   }, [])
-
-  useEffect(() => {
-    if (!isLoggedIn) navigate('/login')
-  }, [isLoggedIn])
 
   useEffect(() => {
     if (user) {
@@ -207,18 +204,19 @@ export default function Checkout() {
         deliveryType:   form.delivery_type,
       }
 
-      const res  = await fetch(`${API_URL}/orders`, {
-        method:  'POST',
-        headers: {
-          'Content-Type':  'application/json',
-          'Authorization': `Bearer ${token}`,
-        },
+      const headers = { 'Content-Type': 'application/json' }
+      if (isLoggedIn && token) headers.Authorization = `Bearer ${token}`
+      const endpoint = isLoggedIn ? `${API_URL}/orders` : `${API_URL}/orders/guest`
+      const res  = await fetch(endpoint, {
+        method: 'POST',
+        headers,
         body: JSON.stringify(payload),
       })
       const data = await res.json()
 
       if (!data.success) throw new Error(data.message || 'Order failed')
 
+      setOrderReference(data.data?._id || '')
       if (isBuyNow) localStorage.removeItem('buyNowItem')
       else {
         const cart    = JSON.parse(localStorage.getItem('cart') || '[]')
@@ -240,7 +238,7 @@ export default function Checkout() {
   const sellers  = [...new Set(orderItems.map(i => i.seller || 'Inhouse'))]
 
   return (
-    <div className="my-4" style={{ background: '#f5f5f5' }}>
+    <div className="my-2 sm:my-4 overflow-x-hidden" style={{ background: '#f5f5f5' }}>
       {/* Order Success Modal */}
       {orderSuccess && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50">
@@ -252,8 +250,9 @@ export default function Checkout() {
             </div>
             <h2 className="text-xl font-bold text-[#1f2937] mb-2">Your Order Placed!</h2>
             <p className="text-sm text-[#6b7280] mb-6">
-              Thank you for your purchase. Your order has been placed successfully. You can track it from your dashboard.
+              Thank you for your purchase. Your order has been placed successfully.{!isLoggedIn ? ' Keep the order reference below for your records.' : ' You can track it from your dashboard.'}
             </p>
+            {orderReference && <p className="text-xs text-gray-500 mb-4 break-all">Order reference: <strong>{orderReference}</strong></p>}
             <button onClick={() => { setOrderSuccess(false); navigate('/') }}
               className="w-full bg-[#0080FF] text-white py-2.5 rounded font-bold text-sm hover:bg-blue-700 transition-colors">
               Go Back to Home
@@ -263,10 +262,13 @@ export default function Checkout() {
       )}
 
       <Container>
-        <div className="flex flex-col lg:flex-row gap-4">
+        <div className="flex flex-col lg:flex-row gap-3 sm:gap-4">
 
           {/* MAIN FORM */}
           <div className="w-full lg:flex-1 min-w-0">
+            {!isLoggedIn && <div className="mb-4 rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-900">
+              <strong>Guest checkout</strong> — you can complete your purchase without creating an account. Already have an account? <Link to="/login" className="font-semibold underline">Sign in</Link>.
+            </div>}
             <form onSubmit={handleSubmit}>
 
               {/* Shipping Info */}
@@ -295,6 +297,7 @@ export default function Checkout() {
                         <select value={form.country} onChange={e => set('country', e.target.value)}
                           className={`${inputCls} mb-0 appearance-none bg-white`} required>
                           <option value="">Select your country</option>
+                          <option value="Nigeria">Nigeria</option>
                           <option value="BD">Bangladesh</option>
                           <option value="IN">India</option>
                           <option value="US">United States</option>
@@ -315,7 +318,7 @@ export default function Checkout() {
                         value={form.postal_code} onChange={e => set('postal_code', e.target.value)} required />
                     </FormRow>
                     <FormRow label="Phone" required>
-                      <input type="tel" className={inputCls} placeholder="+880 1XXX-XXXXXX"
+                      <input type="tel" className={inputCls} placeholder="+234 800 000 0000"
                         value={form.phone} onChange={e => set('phone', e.target.value)} required />
                     </FormRow>
                   </div>
@@ -354,7 +357,7 @@ export default function Checkout() {
                           <div className="md:w-1/2 mb-2">
                             <h6 className="text-sm font-bold mt-3 mb-3 text-[#292933]">Choose Delivery Type</h6>
                             <div className="flex gap-3 flex-wrap">
-                              {[{ value: 'home_delivery', label: 'Home Delivery' }, { value: 'pickup', label: 'Pickup Point' }].map(opt => (
+                              {[{ value: 'home_delivery', label: 'Home Delivery' }, { value: 'pickup_point', label: 'Pickup Point' }].map(opt => (
                                 <label key={opt.value} className="cursor-pointer">
                                   <input type="radio" name="shipping_type" value={opt.value}
                                     checked={form.delivery_type === opt.value}
