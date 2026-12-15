@@ -194,3 +194,15 @@ export const bulkDeleteSellers = async (req, res) => {
     res.json({ success: true, message: 'Sellers deleted successfully' });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 };
+
+export const banSeller = async (req, res) => {
+  try {
+    const seller = await Seller.findById(req.params.id).select('-password');
+    if (!seller) return res.status(404).json({ success: false, message: 'Seller not found' });
+    seller.isBanned = !seller.isBanned;
+    await seller.save();
+    return res.json({ success: true, data: seller });
+  } catch {
+    return res.status(500).json({ success: false, message: 'Unable to update seller status' });
+  }
+};
