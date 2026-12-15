@@ -355,7 +355,7 @@ export default function AllSellers_Admin() {
                 </tr>
               ) : paginated.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="px-[16px] py-[24px] text-center text-[13px] text-[#9da3ae]">No sellers found.</td>
+                  <td colSpan={7} className="px-[16px] py-[24px] text-center text-[13px] text-[#9da3ae]">No sellers found.</td>
                 </tr>
               ) : paginated.map((s) => (
                 <SellerRow key={s._id} seller={s}
