@@ -42,7 +42,7 @@ function avatarProps(seller) {
 const PER_PAGE = 15
 
 // Single seller row
-function SellerRow({ seller, checked, onCheck, onDelete, onToggle, onBan, productCountMap }) {
+function SellerRow({ seller, checked, onCheck, onDelete, onToggle, onBan }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef(null)
   const navigate = useNavigate()
@@ -125,22 +125,10 @@ function SellerRow({ seller, checked, onCheck, onDelete, onToggle, onBan, produc
         {productCount}
       </td>
       <td className="px-[16px] py-[14px] align-middle">
-        <Badge variant="success">Verified</Badge>
-      </td>
-      <td className="px-[16px] py-[14px] align-middle">
-        <div className="flex flex-col items-start gap-[4px]">
-          {approved ? (
-            <>
-              <Badge variant="success">Verified</Badge>
-              <Badge variant="secondary">By Admin</Badge>
-            </>
-          ) : (
-            <Badge variant="danger">Unverified</Badge>
-          )}
+        <div className="flex items-center gap-3">
+          <Badge variant={approved ? 'success' : 'danger'}>{approved ? 'Approved' : 'Pending'}</Badge>
+          <Switch checked={approved} onChange={handleToggle} color="success" />
         </div>
-      </td>
-      <td className="px-[16px] py-[14px] align-middle">
-        <Switch checked={approved} onChange={handleToggle} color="success" />
       </td>
       <td className="px-[16px] py-[14px] align-middle relative" ref={menuRef}>
         <button type="button" onClick={() => setMenuOpen((o) => !o)}
@@ -186,30 +174,15 @@ export default function AllSellers_Admin() {
   const [approveOpen, setApproveOpen] = useState(false)
   const [allChecked, setAllChecked] = useState(false)
   const [checks, setChecks]         = useState({})
-  const [productCountMap, setProductCountMap] = useState({})
 
   useEffect(() => {
     const fetchData = async () => {
       setLoading(true)
       try {
-        const [sellersRes, productsRes] = await Promise.all([
-          fetch(`${API}/manage/sellers`, { headers: getAuthHeader() }),
-          fetch(`${API}/products?limit=9999`, { headers: getAuthHeader() }),
-        ])
-        const sellersData  = await sellersRes.json()
-        const productsData = await productsRes.json()
-
-        if (sellersData.success) setSellers(sellersData.data)
-
-        
-        const countMap = {}
-        const products = productsData.data || productsData.products || []
-        products.forEach((p) => {
-          if (p.seller) {
-            countMap[p.seller] = (countMap[p.seller] || 0) + 1
-          }
-        })
-        setProductCountMap(countMap)
+        const response = await fetch(`${API}/manage/sellers`, { headers: getAuthHeader() })
+        const result = await response.json()
+        if (!response.ok || !result.success) throw new Error(result.message || 'Unable to load sellers')
+        setSellers(Array.isArray(result.data) ? result.data : [])
       } catch (err) { console.error(err) }
       setLoading(false)
     }
@@ -371,16 +344,14 @@ export default function AllSellers_Admin() {
                 <th className="px-[16px] py-[12px] text-left text-[13px] font-semibold text-[#232734]">Contact</th>
                 <th className="px-[16px] py-[12px] text-left text-[13px] font-semibold text-[#232734]">Status</th>
                 <th className="px-[16px] py-[12px] text-left text-[13px] font-semibold text-[#232734]">Num. of Products</th>
-                <th className="px-[16px] py-[12px] text-left text-[13px] font-semibold text-[#232734]">Email Verification</th>
-                <th className="px-[16px] py-[12px] text-left text-[13px] font-semibold text-[#232734]">Seller verification</th>
-                <th className="px-[16px] py-[12px] text-left text-[13px] font-semibold text-[#232734]">Verification Approval</th>
+                <th className="px-[16px] py-[12px] text-left text-[13px] font-semibold text-[#232734]">Seller Verification</th>
                 <th className="px-[16px] py-[12px] text-left text-[13px] font-semibold text-[#232734]">Options</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={9} className="px-[16px] py-[24px] text-center text-[13px] text-[#9da3ae]">Loading...</td>
+                  <td colSpan={7} className="px-[16px] py-[24px] text-center text-[13px] text-[#9da3ae]">Loading...</td>
                 </tr>
               ) : paginated.length === 0 ? (
                 <tr>
@@ -393,7 +364,7 @@ export default function AllSellers_Admin() {
                   onDelete={handleDelete}
                   onToggle={handleToggle}
                   onBan={handleBan}
-                  productCountMap={productCountMap} />
+                  />
               ))}
             </tbody>
           </table>
