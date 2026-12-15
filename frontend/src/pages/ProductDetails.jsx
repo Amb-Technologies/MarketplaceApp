@@ -176,17 +176,6 @@ export default function ProductDetails() {
     return variants.join(' / ')
   }
 
-  /*  Guard: must be logged in */
-  const guardLogin = () => {
-    if (!isLoggedIn) {
-      setLoginAlert(true)
-      setTimeout(() => setLoginAlert(false), 3500)
-      return false
-    }
-    return true
-  }
-
-
   /* Add to cart (localStorage) */
   const saveToCart = () => {
     const cart = JSON.parse(localStorage.getItem('cart') || '[]')
