@@ -3,6 +3,7 @@ import { timingSafeEqual } from 'node:crypto';
 import Admin  from '../models/Admin.js';
 import User   from '../models/User.js';
 import Seller from '../models/Seller.js';
+import Product from '../models/Product.js';
 import { generateToken } from '../middleware/auth.js';
 
 // ROLE-SPECIFIC LOGIN HELPER
@@ -91,8 +92,8 @@ export const login = async (req, res) => {
 
     if (!account)
       return res.status(401).json({ success: false, message: 'Invalid credentials' });
-    if (role === 'seller' && account.isBanned)
-      return res.status(403).json({ success: false, message: 'This seller account has been suspended. Contact marketplace support.' });
+    if ((role === 'seller' || role === 'user') && account.isBanned)
+      return res.status(403).json({ success: false, message: 'This account has been suspended. Contact marketplace support.' });
 
     const isMatch = await bcrypt.compare(password, account.password);
     if (!isMatch)
@@ -346,10 +347,28 @@ export const updateProfile = async (req, res) => {
       if (avatar) update.avatar = avatar; // only touch avatar when explicitly sent
       account = await User.findByIdAndUpdate(id, update, { new: true }).select('-password');
     } else if (role === 'seller') {
-      const update = { fullName: fullName.trim(), phone: phone?.trim() || '' };
-      if (req.body.shopName) update.shopName = req.body.shopName.trim();
-      if (avatar) update.avatar = avatar;
-      account = await Seller.findByIdAndUpdate(id, update, { new: true }).select('-password');
+      account = await Seller.findById(id);
+      if (!account) return res.status(404).json({ success: false, message: 'Account not found' });
+      account.fullName = fullName.trim();
+      account.phone = phone?.trim() || '';
+      if (avatar) account.avatar = avatar;
+      if (req.body.shopName !== undefined) {
+        const nextName = String(req.body.shopName || '').trim().replace(/\s+/g, ' ');
+        if (nextName.length < 2 || nextName.length > 80)
+          return res.status(400).json({ success: false, message: 'Shop name must be between 2 and 80 characters' });
+        const currentName = account.shopName;
+        const shops = Array.isArray(account.shops) && account.shops.length ? [...account.shops] : [currentName];
+        if (shops.some(name => name.toLowerCase() === nextName.toLowerCase() && name !== currentName))
+          return res.status(409).json({ success: false, message: 'You already own a shop with that name' });
+        if (nextName !== currentName) {
+          account.shops = shops.map(name => name === currentName ? nextName : name);
+          account.shopName = nextName;
+          await account.save();
+          await Product.updateMany({ seller: currentName }, { $set: { seller: nextName } });
+        }
+      }
+      await account.save();
+      account = await Seller.findById(id).select('-password');
     } else if (role === 'admin') {
       const update = { fullName: fullName.trim(), phone: phone?.trim() || '' };
       if (avatar) update.avatar = avatar; // only touch avatar when explicitly sent
