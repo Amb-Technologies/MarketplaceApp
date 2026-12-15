@@ -170,11 +170,13 @@ export const registerFirstAdmin = async (req, res) => {
       claimedLock = false;
       return res.status(409).json({ success: false, message: 'An administrator already exists' });
     }
-    const emailUsed = await Promise.all([
+    const identityUsed = await Promise.all([
       User.exists({ email: cleanEmail }),
       Seller.exists({ email: cleanEmail }),
+      User.exists({ phone: cleanPhone }),
+      Seller.exists({ phone: cleanPhone }),
     ]);
-    if (emailUsed.some(Boolean)) {
+    if (identityUsed.some(Boolean)) {
       await locks.deleteOne({ _id: 'vendo-first-admin-bootstrap' });
       claimedLock = false;
       return res.status(409).json({ success: false, message: 'Email is already registered to another account' });
@@ -249,6 +251,9 @@ export const registerSeller = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Name, shop name, email, phone, and password are required' });
     if (String(password).length < 8)
       return res.status(400).json({ success: false, message: 'Password must be at least 8 characters' });
+
+    if (!(await Admin.exists({})))
+      return res.status(403).json({ success: false, message: 'The marketplace administrator must complete initial setup before public registration opens.' });
 
     const checks = await Promise.all([
       Seller.exists({ email: cleanEmail }),
