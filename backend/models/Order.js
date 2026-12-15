@@ -14,7 +14,7 @@ const orderItemSchema = new mongoose.Schema({
 }, { _id: false });
 
 const orderSchema = new mongoose.Schema({
-  userId:      { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  userId:      { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null, index: true },
   items:       { type: [orderItemSchema], required: true },
   totalAmount: { type: Number, required: true },
 
