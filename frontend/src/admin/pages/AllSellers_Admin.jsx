@@ -95,7 +95,7 @@ function SellerRow({ seller, checked, onCheck, onDelete, onToggle, onBan }) {
     } catch { alert('Network error while updating seller status') }
   }
 
-  const productCount = productCountMap[seller.shopName] || productCountMap[seller.fullName] || 0
+  const productCount = Number(seller.productCount || 0)
 
   return (
     <tr className="border-b border-[#f1f1f4] hover:bg-[#fafafb]">
