@@ -22,6 +22,7 @@ export default function Register() {
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
   const [shopName, setShopName] = useState('')
+  const [setupKey, setSetupKey] = useState('')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [agreed, setAgreed] = useState(false)
@@ -68,6 +69,7 @@ export default function Register() {
         email: email.trim(),
         phone: phone.trim(),
         password,
+        ...(setupRequired && { setupKey }),
         ...(accountType === 'seller' && { shopName: shopName.trim() }),
       }
       const response = await fetch(`${API_URL}${endpoint}`, {
@@ -139,6 +141,14 @@ export default function Register() {
                   <label className="text-xs font-bold text-gray-700">Shop name</label>
                   <input value={shopName} onChange={e => setShopName(e.target.value)} required
                     className="w-full border border-gray-300 rounded-md px-3 py-2 mt-1 text-sm outline-none focus:border-[#0080FF]" placeholder="Your store name" />
+                </div>
+              )}
+              {isAdminSetup && (
+                <div>
+                  <label className="text-xs font-bold text-gray-700">Private administrator setup key</label>
+                  <input type="password" value={setupKey} onChange={e => setSetupKey(e.target.value)} required autoComplete="off"
+                    className="w-full border border-gray-300 rounded-md px-3 py-2 mt-1 text-sm outline-none focus:border-[#0080FF]" placeholder="Provided by the Vendo site owner" />
+                  <p className="mt-1 text-xs text-gray-500">This prevents strangers from claiming the first administrator account.</p>
                 </div>
               )}
               <div>
