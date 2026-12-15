@@ -25,6 +25,8 @@ const loginAs = (allowedRole) => async (req, res) => {
 
     if (!account)
       return res.status(401).json({ success: false, message: 'Invalid credentials' });
+    if (role === 'seller' && account.isBanned)
+      return res.status(403).json({ success: false, message: 'This seller account has been suspended. Contact marketplace support.' });
 
     const isMatch = await bcrypt.compare(password, account.password);
     if (!isMatch)
@@ -89,6 +91,8 @@ export const login = async (req, res) => {
 
     if (!account)
       return res.status(401).json({ success: false, message: 'Invalid credentials' });
+    if (role === 'seller' && account.isBanned)
+      return res.status(403).json({ success: false, message: 'This seller account has been suspended. Contact marketplace support.' });
 
     const isMatch = await bcrypt.compare(password, account.password);
     if (!isMatch)
