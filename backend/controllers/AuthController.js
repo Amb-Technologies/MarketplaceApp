@@ -210,12 +210,16 @@ export const registerUser = async (req, res) => {
     if (String(password).length < 8)
       return res.status(400).json({ success: false, message: 'Password must be at least 8 characters' });
 
+    if (!(await Admin.exists({})))
+      return res.status(403).json({ success: false, message: 'The marketplace administrator must complete initial setup before public registration opens.' });
+
     const checks = await Promise.all([
       cleanEmail ? User.exists({ email: cleanEmail }) : null,
       cleanPhone ? User.exists({ phone: cleanPhone }) : null,
       cleanEmail ? Admin.exists({ email: cleanEmail }) : null,
       cleanEmail ? Seller.exists({ email: cleanEmail }) : null,
       cleanPhone ? Seller.exists({ phone: cleanPhone }) : null,
+      cleanPhone ? Admin.exists({ phone: cleanPhone }) : null,
     ]);
     if (checks.some(Boolean))
       return res.status(409).json({ success: false, message: 'Email or phone number is already registered' });
@@ -252,6 +256,7 @@ export const registerSeller = async (req, res) => {
       Admin.exists({ email: cleanEmail }),
       User.exists({ email: cleanEmail }),
       User.exists({ phone: cleanPhone }),
+      Admin.exists({ phone: cleanPhone }),
     ]);
     if (checks.some(Boolean))
       return res.status(409).json({ success: false, message: 'Email or phone number is already registered' });
