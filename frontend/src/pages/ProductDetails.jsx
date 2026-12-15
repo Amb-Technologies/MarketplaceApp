@@ -210,7 +210,7 @@ export default function ProductDetails() {
   }
 
   const handleBuyNow = () => {
-    if (isOutOfStock || !guardLogin()) return
+    if (isOutOfStock) return
     setIsBuying(true)
     try {
       const item = {
