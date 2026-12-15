@@ -1,12 +1,14 @@
 import express from 'express';
 import { verifyToken, requireAdmin, requireSeller, requireUser } from '../middleware/auth.js';
+import { rateLimit } from '../middleware/rateLimit.js';
 import {
- placeOrder, getUserOrders, getUserOrder, cancelUserOrder, reorderItems,
+ placeOrder, placeGuestOrder, getUserOrders, getUserOrder, cancelUserOrder, reorderItems,
  getSellerOrders, updateOrderStatus, sellerDeleteOrder, sellerBulkDeleteOrders,
  adminGetAllOrders, adminGetOrder, adminUpdateOrderStatus, adminUpdatePaymentStatus,
  adminDeleteOrder, adminBulkDeleteOrders,
 } from '../controllers/OrderController.js';
 const router = express.Router();
+router.post('/guest', rateLimit({ windowMs: 15 * 60 * 1000, max: 10 }), placeGuestOrder);
 router.post('/', verifyToken, requireUser, placeOrder);
 router.get('/my-orders', verifyToken, requireUser, getUserOrders);
 router.get('/my-orders/:id', verifyToken, requireUser, getUserOrder);
