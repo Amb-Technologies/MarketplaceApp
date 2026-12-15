@@ -154,7 +154,11 @@ function SellerRow({ seller, checked, onCheck, onDelete, onToggle, onBan, produc
               className="block w-full text-left px-[12px] py-[6px] text-[12px] text-[#232734] hover:bg-[#f1fafd]">
               Edit
             </button>
-            <button type="button" onClick={handleBan}\n              className={`block w-full text-left px-[12px] py-[6px] text-[12px] hover:bg-[#fff4f8] ${banned ? 'text-[#19a15f]' : 'text-[#f1416c]'}`}>\n              {banned ? 'Unban Seller' : 'Ban Seller'}\n            </button>\n            <button type="button" onClick={handleDelete}
+            <button type="button" onClick={handleBan}
+              className={`block w-full text-left px-[12px] py-[6px] text-[12px] hover:bg-[#fff4f8] ${banned ? 'text-[#19a15f]' : 'text-[#f1416c]'}`}>
+              {banned ? 'Unban Seller' : 'Ban Seller'}
+            </button>
+            <button type="button" onClick={handleDelete}
               className="block w-full text-left px-[12px] py-[6px] text-[12px] text-[#f1416c] hover:bg-[#fff4f8]">
               Delete
             </button>
