@@ -123,109 +123,151 @@ export const login = async (req, res) => {
   }
 };
 
-// USER SELF-REGISTRATION
+// First-admin bootstrap is permanently closed after the first successful admin account.
+export const getBootstrapStatus = async (req, res) => {
+  try {
+    const adminExists = await Admin.exists({});
+    return res.json({ success: true, setupRequired: !adminExists });
+  } catch (err) {
+    console.error('Bootstrap status check failed:', err?.name, err?.code);
+    return res.status(503).json({ success: false, message: 'Account setup status is temporarily unavailable' });
+  }
+};
+
+export const registerFirstAdmin = async (req, res) => {
+  let claimedLock = false;
+  try {
+    const { fullName, email, phone, password } = req.body || {};
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const cleanPhone = String(phone || '').trim();
+    if (!fullName?.trim() || !cleanEmail || !cleanPhone || !password)
+      return res.status(400).json({ success: false, message: 'Name, email, phone, and password are required' });
+    if (String(password).length < 8)
+      return res.status(400).json({ success: false, message: 'Password must be at least 8 characters' });
+    if (!process.env.JWT_SECRET || Buffer.byteLength(process.env.JWT_SECRET, 'utf8') < 32)
+      return res.status(503).json({ success: false, message: 'Authentication is not configured correctly. Please contact support.' });
+    if (await Admin.exists({}) )
+      return res.status(409).json({ success: false, message: 'Initial administrator has already been created' });
+
+    // MongoDB's unique _id makes this a one-winner, cross-instance bootstrap lock.
+    const locks = Admin.db.collection('system_locks');
+    try {
+      const prior = await locks.findOneAndUpdate(
+        { _id: 'vendo-first-admin-bootstrap' },
+        { $setOnInsert: { createdAt: new Date() } },
+        { upsert: true, returnDocument: 'before' }
+      );
+      if (prior) return res.status(409).json({ success: false, message: 'Initial administrator setup has already been claimed' });
+      claimedLock = true;
+    } catch (lockError) {
+      if (lockError?.code === 11000)
+        return res.status(409).json({ success: false, message: 'Initial administrator setup is already in progress' });
+      throw lockError;
+    }
+
+    if (await Admin.exists({})) {
+      await locks.deleteOne({ _id: 'vendo-first-admin-bootstrap' });
+      claimedLock = false;
+      return res.status(409).json({ success: false, message: 'An administrator already exists' });
+    }
+    const emailUsed = await Promise.all([
+      User.exists({ email: cleanEmail }),
+      Seller.exists({ email: cleanEmail }),
+    ]);
+    if (emailUsed.some(Boolean)) {
+      await locks.deleteOne({ _id: 'vendo-first-admin-bootstrap' });
+      claimedLock = false;
+      return res.status(409).json({ success: false, message: 'Email is already registered to another account' });
+    }
+
+    const admin = await Admin.create({
+      fullName: fullName.trim(),
+      email: cleanEmail,
+      phone: cleanPhone,
+      password: await bcrypt.hash(password, 12),
+      avatar: '',
+    });
+    const user = { id: admin._id.toString(), fullName: admin.fullName, email: admin.email, phone: admin.phone, avatar: '' };
+    const token = generateToken({ ...user, role: 'admin' });
+    return res.status(201).json({ success: true, token, role: 'admin', user });
+  } catch (err) {
+    if (claimedLock) await Admin.db.collection('system_locks').deleteOne({ _id: 'vendo-first-admin-bootstrap' }).catch(() => {});
+    if (err?.code === 11000)
+      return res.status(409).json({ success: false, message: 'An account with these details already exists' });
+    console.error('First admin registration failed:', { name: err?.name, code: err?.code, message: err?.message });
+    return res.status(500).json({ success: false, message: 'Unable to create the administrator account. Please try again.' });
+  }
+};
+
+// CUSTOMER SELF-REGISTRATION
 export const registerUser = async (req, res) => {
   try {
-    const { fullName, email, phone, password } = req.body;
-    if (!fullName || !password)
-      return res.status(400).json({ success: false, message: 'Full name and password are required' });
-    if (!email && !phone)
-      return res.status(400).json({ success: false, message: 'Email or phone is required' });
+    const { fullName, email, phone, password } = req.body || {};
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const cleanPhone = String(phone || '').trim();
+    if (!fullName?.trim() || !password || (!cleanEmail && !cleanPhone))
+      return res.status(400).json({ success: false, message: 'Name, password, and an email address or phone number are required' });
+    if (String(password).length < 8)
+      return res.status(400).json({ success: false, message: 'Password must be at least 8 characters' });
 
-    if (email) {
-      const exists = await User.findOne({ email });
-      if (exists) return res.status(400).json({ success: false, message: 'Email already registered' });
-    }
-    if (phone) {
-      const exists = await User.findOne({ phone });
-      if (exists) return res.status(400).json({ success: false, message: 'Phone already registered' });
-    }
+    const checks = await Promise.all([
+      cleanEmail ? User.exists({ email: cleanEmail }) : null,
+      cleanPhone ? User.exists({ phone: cleanPhone }) : null,
+      cleanEmail ? Admin.exists({ email: cleanEmail }) : null,
+      cleanEmail ? Seller.exists({ email: cleanEmail }) : null,
+      cleanPhone ? Seller.exists({ phone: cleanPhone }) : null,
+    ]);
+    if (checks.some(Boolean))
+      return res.status(409).json({ success: false, message: 'Email or phone number is already registered' });
 
-    const hashed = await bcrypt.hash(password, 10);
-    const user   = await User.create({ 
-      fullName, 
-      email: email || '', 
-      phone: phone || '', 
-      password: hashed,
-      avatar: '',
-      addresses: []
+    const user = await User.create({
+      fullName: fullName.trim(), email: cleanEmail, phone: cleanPhone,
+      password: await bcrypt.hash(password, 12), avatar: '', addresses: [],
     });
-
-    const payload = { 
-      id: user._id.toString(), 
-      role: 'user', 
-      email: user.email || '', 
-      fullName: user.fullName,
-      phone: user.phone || '',
-      avatar: user.avatar || ''
-    };
-    const token = generateToken(payload);
-    
-    res.status(201).json({
-      success: true,
-      token,
-      role: 'user',
-      user: { 
-        id: user._id.toString(), 
-        fullName: user.fullName, 
-        email: user.email || '', 
-        phone: user.phone || '',
-        avatar: user.avatar || ''
-      },
-    });
+    const safeUser = { id: user._id.toString(), fullName: user.fullName, email: user.email || '', phone: user.phone || '', avatar: user.avatar || '' };
+    const token = generateToken({ ...safeUser, role: 'user' });
+    return res.status(201).json({ success: true, token, role: 'user', user: safeUser });
   } catch (err) {
-    console.error('API operation failed:', err);
-    res.status(500).json({ success: false, message: 'Internal server error' });
+    if (err?.code === 11000)
+      return res.status(409).json({ success: false, message: 'Email or phone number is already registered' });
+    console.error('Customer registration failed:', { name: err?.name, code: err?.code, message: err?.message });
+    return res.status(500).json({ success: false, message: 'Unable to create your account. Please try again.' });
   }
 };
 
 // SELLER SELF-REGISTRATION
 export const registerSeller = async (req, res) => {
   try {
-    const { fullName, shopName, email, address, phone, password } = req.body;
-    if (!fullName || !shopName || !email || !phone || !password)
-      return res.status(400).json({ success: false, message: 'Full name, shop name, email, phone, and password are required' });
+    const { fullName, shopName, email, phone, password } = req.body || {};
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const cleanPhone = String(phone || '').trim();
+    if (!fullName?.trim() || !shopName?.trim() || !cleanEmail || !cleanPhone || !password)
+      return res.status(400).json({ success: false, message: 'Name, shop name, email, phone, and password are required' });
+    if (String(password).length < 8)
+      return res.status(400).json({ success: false, message: 'Password must be at least 8 characters' });
 
-    const exists = await Seller.findOne({ email });
-    if (exists) return res.status(400).json({ success: false, message: 'Email already registered' });
+    const checks = await Promise.all([
+      Seller.exists({ email: cleanEmail }),
+      Seller.exists({ phone: cleanPhone }),
+      Admin.exists({ email: cleanEmail }),
+      User.exists({ email: cleanEmail }),
+      User.exists({ phone: cleanPhone }),
+    ]);
+    if (checks.some(Boolean))
+      return res.status(409).json({ success: false, message: 'Email or phone number is already registered' });
 
-    const hashed = await bcrypt.hash(password, 10);
     const seller = await Seller.create({
-      fullName,
-      shopName,
-      email,
-      phone,
-      password: hashed,
-      avatar: '',
+      fullName: fullName.trim(), shopName: shopName.trim(), email: cleanEmail, phone: cleanPhone,
+      password: await bcrypt.hash(password, 12), avatar: '',
     });
-
-    const payload = {
-      id: seller._id.toString(),
-      role: 'seller',
-      email: seller.email || '',
-      fullName: seller.fullName,
-      shopName: seller.shopName,
-      phone: seller.phone || '',
-      avatar: seller.avatar || '',
-    };
-    const token = generateToken(payload);
-
-    res.status(201).json({
-      success: true,
-      token,
-      role: 'seller',
-      user: {
-        id: seller._id.toString(),
-        fullName: seller.fullName,
-        email: seller.email || '',
-        shopName: seller.shopName,
-        phone: seller.phone || '',
-        avatar: seller.avatar || '',
-      },
-    });
+    const safeUser = { id: seller._id.toString(), fullName: seller.fullName, email: seller.email, shopName: seller.shopName, phone: seller.phone, avatar: '' };
+    const token = generateToken({ ...safeUser, role: 'seller' });
+    return res.status(201).json({ success: true, token, role: 'seller', user: safeUser });
   } catch (err) {
-    console.error('API operation failed:', err);
-    res.status(500).json({ success: false, message: 'Internal server error' });
+    if (err?.code === 11000)
+      return res.status(409).json({ success: false, message: 'Email or phone number is already registered' });
+    console.error('Seller registration failed:', { name: err?.name, code: err?.code, message: err?.message });
+    return res.status(500).json({ success: false, message: 'Unable to create your seller account. Please try again.' });
   }
 };
 
