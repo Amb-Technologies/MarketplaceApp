@@ -75,6 +75,10 @@ export default function Profile_Seller() {
   const { user, token, login, role } = useAuth()
 
   const [profile, setProfile]       = useState({ fullName: '', email: '', phone: '', avatar: '', shopName: '' })
+  const [shops, setShops] = useState([])
+  const [newShopName, setNewShopName] = useState('')
+  const [shopMsg, setShopMsg] = useState(null)
+  const [savingShop, setSavingShop] = useState(false)
   const [loading, setLoading]       = useState(true)
   const [infoMsg, setInfoMsg]       = useState(null)
   const [passMsg, setPassMsg]       = useState(null)
@@ -132,6 +136,52 @@ export default function Profile_Seller() {
       setLoading(false)
     }
   }, [token])
+
+
+  useEffect(() => {
+    if (!token) return
+    fetch(`${API_URL}/sellers/shops`, { headers: getAuthHeader(token) })
+      .then(res => res.json())
+      .then(data => { if (data.success) setShops(data.data.shops || []) })
+      .catch(() => {})
+  }, [token])
+
+  const handleCreateShop = async () => {
+    const name = newShopName.trim()
+    if (!name) { setShopMsg({ type: 'error', text: 'Enter a shop name.' }); return }
+    setSavingShop(true); setShopMsg(null)
+    try {
+      const res = await fetch(`${API_URL}/sellers/shops`, {
+        method: 'POST',
+        headers: { ...getAuthHeader(token), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ shopName: name }),
+      })
+      const data = await res.json()
+      if (!res.ok || !data.success) throw new Error(data.message || 'Could not create shop')
+      setShops(data.data.shops || [])
+      setNewShopName('')
+      setShopMsg({ type: 'success', text: 'Your second shop has been created.' })
+    } catch (err) { setShopMsg({ type: 'error', text: err.message }) }
+    finally { setSavingShop(false) }
+  }
+
+  const handleSwitchShop = async (shopName) => {
+    if (shopName === profile.shopName) return
+    setSavingShop(true); setShopMsg(null)
+    try {
+      const res = await fetch(`${API_URL}/sellers/shops/active`, {
+        method: 'PATCH',
+        headers: { ...getAuthHeader(token), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ shopName }),
+      })
+      const data = await res.json()
+      if (!res.ok || !data.success) throw new Error(data.message || 'Could not switch shop')
+      setProfile(prev => ({ ...prev, shopName }))
+      login(data.token, { ...user, shopName }, role)
+      setShopMsg({ type: 'success', text: `Now managing ${shopName}.` })
+    } catch (err) { setShopMsg({ type: 'error', text: err.message }) }
+    finally { setSavingShop(false) }
+  }
 
   const handleAvatarChange = async (e) => {
     const file = e.target.files[0]
@@ -345,6 +395,32 @@ export default function Profile_Seller() {
             <div className="flex justify-end mt-[16px] pt-[14px] border-t border-[#eeedf6]">
               <PrimaryBtn saving={savingInfo} onClick={handleSaveInfo} />
             </div>
+          </SectionCard>
+
+
+          {/* Shop Management */}
+          <SectionCard title="My Shops">
+            <Alert msg={shopMsg} />
+            <p className="text-[12px] text-[#6b6680] mb-3">Your account can manage up to 2 shops at the current account level.</p>
+            <div className="flex flex-col gap-2 mb-4">
+              {shops.map((shop) => (
+                <div key={shop} className="flex items-center justify-between gap-3 border border-[#e4e3ee] rounded-[5px] px-3 py-2">
+                  <span className="text-[12px] font-medium text-[#2E294E]">{shop}{shop === profile.shopName ? ' (Active)' : ''}</span>
+                  {shop !== profile.shopName && (
+                    <button type="button" disabled={savingShop} onClick={() => handleSwitchShop(shop)}
+                      className="h-[30px] px-3 rounded-[4px] border border-[#2E294E] text-[#2E294E] text-[11px] font-semibold disabled:opacity-50">Switch to shop</button>
+                  )}
+                </div>
+              ))}
+            </div>
+            {shops.length < 2 ? (
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input value={newShopName} onChange={e => setNewShopName(e.target.value)} maxLength={80}
+                  placeholder="Enter your second shop name"
+                  className="flex-1 h-[36px] px-[10px] border border-[#dddbe8] rounded-[4px] text-[12px] text-[#2E294E] focus:outline-none focus:border-[#2E294E]" />
+                <PrimaryBtn saving={savingShop} onClick={handleCreateShop} label="Create Shop" />
+              </div>
+            ) : <p className="text-[11px] text-[#1a7a45] m-0">You have reached your current 2-shop limit.</p>}
           </SectionCard>
 
           {/* Change Email */}
