@@ -163,7 +163,7 @@ export const createSeller = async (req, res) => {
       return res.status(400).json({ success: false, message: 'All fields required' });
     const exists = await Seller.findOne({ email });
     if (exists) return res.status(400).json({ success: false, message: 'Email already exists' });
-    const seller = await Seller.create({ fullName, shopName, email, phone, password: await hash(password), avatar: avatar || '' });
+    const seller = await Seller.create({ fullName, shopName, shops: [shopName], email, phone, password: await hash(password), avatar: avatar || '' });
     res.status(201).json({ success: true, data: { ...seller.toObject(), password: undefined } });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 };
