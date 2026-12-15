@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs';
 import Admin  from '../models/Admin.js';
 import User   from '../models/User.js';
 import Seller from '../models/Seller.js';
+import Product from '../models/Product.js';
 
 const hash = (pw) => bcrypt.hash(pw, 10);
 
@@ -138,9 +139,19 @@ export const getSellers = async (req, res) => {
       : verified === 'false'
       ? { $or: [{ isVerified: false }, { isVerified: { $exists: false } }] }
       : {};
-    const sellers = await Seller.find(filter).select('-password').sort({ createdAt: -1 });
-    res.json({ success: true, data: sellers });
-  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+    const sellers = await Seller.find(filter).select('-password').sort({ createdAt: -1 }).lean();
+    const data = await Promise.all(sellers.map(async (seller) => {
+      const shops = Array.isArray(seller.shops) && seller.shops.length
+        ? seller.shops
+        : [seller.shopName].filter(Boolean);
+      const productCount = shops.length ? await Product.countDocuments({ seller: { $in: shops } }) : 0;
+      return { ...seller, shops, productCount };
+    }));
+    res.json({ success: true, data });
+  } catch (err) {
+    console.error('Unable to load admin seller records:', err?.name, err?.code);
+    res.status(500).json({ success: false, message: 'Unable to retrieve sellers' });
+  }
 };
 
 export const approveSeller = async (req, res) => {
@@ -170,12 +181,58 @@ export const createSeller = async (req, res) => {
 
 export const updateSeller = async (req, res) => {
   try {
-    const { password, ...rest } = req.body;
-    if (password) rest.password = await hash(password);
-    const seller = await Seller.findByIdAndUpdate(req.params.id, rest, { new: true }).select('-password');
+    const seller = await Seller.findById(req.params.id);
     if (!seller) return res.status(404).json({ success: false, message: 'Seller not found' });
-    res.json({ success: true, data: seller });
-  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+    const { password, shopName, fullName, email, phone, avatar, isVerified, isBanned } = req.body || {};
+    if (fullName !== undefined) seller.fullName = String(fullName).trim();
+    if (email !== undefined) {
+      const cleanEmail = String(email).trim().toLowerCase();
+      if (!cleanEmail) return res.status(400).json({ success: false, message: 'Email is required' });
+      const [sellerEmail, userEmail, adminEmail] = await Promise.all([
+        Seller.exists({ _id: { $ne: seller._id }, email: cleanEmail }),
+        User.exists({ email: cleanEmail }),
+        Admin.exists({ email: cleanEmail }),
+      ]);
+      if (sellerEmail || userEmail || adminEmail)
+        return res.status(409).json({ success: false, message: 'Email is already in use by another account' });
+      seller.email = cleanEmail;
+    }
+    if (phone !== undefined) seller.phone = String(phone).trim();
+    if (avatar !== undefined) seller.avatar = String(avatar || '');
+    if (isVerified !== undefined) seller.isVerified = !!isVerified;
+    if (isBanned !== undefined) seller.isBanned = !!isBanned;
+    if (password) {
+      if (String(password).length < 8)
+        return res.status(400).json({ success: false, message: 'Password must be at least 8 characters' });
+      seller.password = await hash(password);
+    }
+    let renamedShop = null;
+    if (shopName !== undefined) {
+      const nextName = String(shopName).trim().replace(/\\s+/g, ' ');
+      if (nextName.length < 2 || nextName.length > 80)
+        return res.status(400).json({ success: false, message: 'Shop name must be between 2 and 80 characters' });
+      const currentName = seller.shopName;
+      const shops = Array.isArray(seller.shops) && seller.shops.length ? [...seller.shops] : [currentName];
+      if (shops.some(name => name.toLowerCase() === nextName.toLowerCase() && name !== currentName))
+        return res.status(409).json({ success: false, message: 'This seller already has a shop with that name' });
+      if (nextName !== currentName) {
+        seller.shops = shops.map(name => name === currentName ? nextName : name);
+        seller.shopName = nextName;
+        renamedShop = { from: currentName, to: nextName };
+      } else if (!seller.shops.length) {
+        seller.shops = [currentName];
+      }
+    }
+    await seller.save();
+    if (renamedShop?.from) {
+      await Product.updateMany({ seller: renamedShop.from }, { $set: { seller: renamedShop.to } });
+    }
+    const safeSeller = await Seller.findById(seller._id).select('-password');
+    res.json({ success: true, data: safeSeller });
+  } catch (err) {
+    console.error('Unable to update seller:', err?.name, err?.code);
+    res.status(500).json({ success: false, message: 'Unable to update seller' });
+  }
 };
 
 export const deleteSeller = async (req, res) => {
