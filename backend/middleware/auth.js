@@ -1,4 +1,6 @@
 import jwt from 'jsonwebtoken';
+import Seller from '../models/Seller.js';
+import User from '../models/User.js';
 
 const JWT_ISSUER = 'marketplace-api';
 const JWT_AUDIENCE = 'marketplace-client';
@@ -15,7 +17,7 @@ export const generateToken = (payload) => jwt.sign(payload, getJwtSecret(), {
   algorithm: 'HS256', expiresIn: '24h', issuer: JWT_ISSUER, audience: JWT_AUDIENCE,
 });
 
-export const verifyToken = (req, res, next) => {
+export const verifyToken = async (req, res, next) => {
   const authHeader = req.headers.authorization || '';
   if (!authHeader.startsWith('Bearer ')) return res.status(401).json({ success: false, message: 'Authentication required' });
   const token = authHeader.slice(7).trim();

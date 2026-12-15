@@ -163,7 +163,7 @@ export const createSeller = async (req, res) => {
       return res.status(400).json({ success: false, message: 'All fields required' });
     const exists = await Seller.findOne({ email });
     if (exists) return res.status(400).json({ success: false, message: 'Email already exists' });
-    const seller = await Seller.create({ fullName, shopName, email, phone, password: await hash(password), avatar: avatar || '' });
+    const seller = await Seller.create({ fullName, shopName, shops: [shopName], email, phone, password: await hash(password), avatar: avatar || '' });
     res.status(201).json({ success: true, data: { ...seller.toObject(), password: undefined } });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 };
@@ -193,4 +193,16 @@ export const bulkDeleteSellers = async (req, res) => {
     await Seller.deleteMany({ _id: { $in: ids } });
     res.json({ success: true, message: 'Sellers deleted successfully' });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+};
+
+export const banSeller = async (req, res) => {
+  try {
+    const seller = await Seller.findById(req.params.id).select('-password');
+    if (!seller) return res.status(404).json({ success: false, message: 'Seller not found' });
+    seller.isBanned = !seller.isBanned;
+    await seller.save();
+    return res.json({ success: true, data: seller });
+  } catch {
+    return res.status(500).json({ success: false, message: 'Unable to update seller status' });
+  }
 };

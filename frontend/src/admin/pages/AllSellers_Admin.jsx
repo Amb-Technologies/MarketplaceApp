@@ -42,12 +42,13 @@ function avatarProps(seller) {
 const PER_PAGE = 15
 
 // Single seller row
-function SellerRow({ seller, checked, onCheck, onDelete, onToggle, productCountMap }) {
+function SellerRow({ seller, checked, onCheck, onDelete, onToggle, onBan, productCountMap }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef(null)
   const navigate = useNavigate()
   const { letter, bg } = avatarProps(seller)
   const approved = seller.isVerified
+  const banned = !!seller.isBanned
 
   useEffect(() => {
     if (!menuOpen) return
@@ -81,6 +82,19 @@ function SellerRow({ seller, checked, onCheck, onDelete, onToggle, productCountM
     } catch (err) { console.error(err) }
   }
 
+
+  const handleBan = async () => {
+    setMenuOpen(false)
+    const action = banned ? 'unban' : 'ban'
+    if (!window.confirm(`Are you sure you want to ${action} ${seller.shopName || seller.fullName}?`)) return
+    try {
+      const res = await fetch(`${API}/manage/sellers/${seller._id}/ban`, { method: 'PATCH', headers: getAuthHeader() })
+      const data = await res.json()
+      if (data.success) onBan(seller._id, !!data.data.isBanned)
+      else alert(data.message || 'Unable to update seller status')
+    } catch { alert('Network error while updating seller status') }
+  }
+
   const productCount = productCountMap[seller.shopName] || productCountMap[seller.fullName] || 0
 
   return (
@@ -105,7 +119,7 @@ function SellerRow({ seller, checked, onCheck, onDelete, onToggle, productCountM
         <div className="text-[13px] leading-[18px] text-[#232734]">{seller.email}</div>
       </td>
       <td className="px-[16px] py-[14px] align-middle">
-        <Badge variant="success">Regular</Badge>
+        <Badge variant={banned ? 'danger' : 'success'}>{banned ? 'Banned' : 'Active'}</Badge>
       </td>
       <td className="px-[16px] py-[14px] text-[13px] text-[#232734] align-middle">
         {productCount}
@@ -139,6 +153,10 @@ function SellerRow({ seller, checked, onCheck, onDelete, onToggle, productCountM
               onClick={() => { setMenuOpen(false); navigate(`/admin/sellers/edit/${seller._id}`) }}
               className="block w-full text-left px-[12px] py-[6px] text-[12px] text-[#232734] hover:bg-[#f1fafd]">
               Edit
+            </button>
+            <button type="button" onClick={handleBan}
+              className={`block w-full text-left px-[12px] py-[6px] text-[12px] hover:bg-[#fff4f8] ${banned ? 'text-[#19a15f]' : 'text-[#f1416c]'}`}>
+              {banned ? 'Unban Seller' : 'Ban Seller'}
             </button>
             <button type="button" onClick={handleDelete}
               className="block w-full text-left px-[12px] py-[6px] text-[12px] text-[#f1416c] hover:bg-[#fff4f8]">
@@ -225,12 +243,11 @@ export default function AllSellers_Admin() {
   }
 
   const handleToggle = (id, val) => {
-    
-    if (!val) {
-      setSellers((prev) => prev.filter((s) => s._id !== id))
-    } else {
-      setSellers((prev) => prev.map((s) => s._id === id ? { ...s, isVerified: val } : s))
-    }
+    setSellers((prev) => prev.map((s) => s._id === id ? { ...s, isVerified: val } : s))
+  }
+
+  const handleBan = (id, isBanned) => {
+    setSellers((prev) => prev.map((s) => s._id === id ? { ...s, isBanned } : s))
   }
 
   const filtered = sellers.filter((s) => {
@@ -375,6 +392,7 @@ export default function AllSellers_Admin() {
                   onCheck={(v) => setChecks((prev) => ({ ...prev, [s._id]: v }))}
                   onDelete={handleDelete}
                   onToggle={handleToggle}
+                  onBan={handleBan}
                   productCountMap={productCountMap} />
               ))}
             </tbody>

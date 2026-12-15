@@ -25,6 +25,8 @@ const loginAs = (allowedRole) => async (req, res) => {
 
     if (!account)
       return res.status(401).json({ success: false, message: 'Invalid credentials' });
+    if ((role === 'seller' || role === 'user') && account.isBanned)
+      return res.status(403).json({ success: false, message: 'This seller account has been suspended. Contact marketplace support.' });
 
     const isMatch = await bcrypt.compare(password, account.password);
     if (!isMatch)
@@ -89,6 +91,8 @@ export const login = async (req, res) => {
 
     if (!account)
       return res.status(401).json({ success: false, message: 'Invalid credentials' });
+    if (role === 'seller' && account.isBanned)
+      return res.status(403).json({ success: false, message: 'This seller account has been suspended. Contact marketplace support.' });
 
     const isMatch = await bcrypt.compare(password, account.password);
     if (!isMatch)
@@ -276,7 +280,7 @@ export const registerSeller = async (req, res) => {
       return res.status(409).json({ success: false, message: 'Email or phone number is already registered' });
 
     const seller = await Seller.create({
-      fullName: fullName.trim(), shopName: shopName.trim(), email: cleanEmail, phone: cleanPhone,
+      fullName: fullName.trim(), shopName: shopName.trim(), shops: [shopName.trim()], email: cleanEmail, phone: cleanPhone,
       password: await bcrypt.hash(password, 12), avatar: '',
     });
     const safeUser = { id: seller._id.toString(), fullName: seller.fullName, email: seller.email, shopName: seller.shopName, phone: seller.phone, avatar: '' };

@@ -3,7 +3,7 @@ import { verifyToken, requireAdmin } from '../middleware/auth.js';
 import {
   getAdmins,  createAdmin,  updateAdmin,  deleteAdmin,
   getUsers,   createUser,   updateUser,   deleteUser,   banUser,   setUserVerification,   bulkDeleteUsers,
-  getSellers, createSeller, updateSeller, deleteSeller, approveSeller, bulkDeleteSellers,
+  getSellers, createSeller, updateSeller, deleteSeller, approveSeller, bulkDeleteSellers, banSeller,
 } from '../controllers/AdminController.js';
 
 const router = express.Router();
@@ -33,5 +33,6 @@ router.put('/sellers/:id',          updateSeller);
 router.delete('/sellers/bulk-delete', bulkDeleteSellers);
 router.delete('/sellers/:id',       deleteSeller);
 router.patch('/sellers/:id/approve', approveSeller);
+router.patch('/sellers/:id/ban', banSeller);
 
 export default router;
