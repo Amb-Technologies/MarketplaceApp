@@ -219,7 +219,7 @@ export const approveSeller = async (req, res) => {
 
 export const createSeller = async (req, res) => {
   try {
-    const { fullName, shopName, email, phone, password, avatar } = req.body;
+    const { fullName, shopName, email, phone, password, avatar, address } = req.body;
     if (!fullName || !shopName || !email || !phone || !password)
       return res.status(400).json({ success: false, message: 'All fields required' });
     const cleanEmail = String(email).trim().toLowerCase();
@@ -233,7 +233,7 @@ export const createSeller = async (req, res) => {
     ]);
     if (sellerExists || userExists || adminExists)
       return res.status(409).json({ success: false, message: 'Email is already registered to another account' });
-    const seller = await Seller.create({ fullName: fullName.trim(), shopName: cleanShopName, shops: [cleanShopName], email: cleanEmail, phone: phone.trim(), password: await hash(password), avatar: avatar || '' });
+    const seller = await Seller.create({ fullName: fullName.trim(), shopName: cleanShopName, shops: [cleanShopName], email: cleanEmail, phone: phone.trim(), address: String(address || '').trim(), password: await hash(password), avatar: avatar || '' });
     res.status(201).json({ success: true, data: { ...seller.toObject(), password: undefined } });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 };
@@ -242,7 +242,7 @@ export const updateSeller = async (req, res) => {
   try {
     const seller = await Seller.findById(req.params.id);
     if (!seller) return res.status(404).json({ success: false, message: 'Seller not found' });
-    const { password, shopName, fullName, email, phone, avatar, isVerified, isBanned } = req.body || {};
+    const { password, shopName, fullName, email, phone, address, avatar, isVerified, isBanned } = req.body || {};
     if (fullName !== undefined) seller.fullName = String(fullName).trim();
     if (email !== undefined) {
       const cleanEmail = String(email).trim().toLowerCase();
@@ -257,6 +257,7 @@ export const updateSeller = async (req, res) => {
       seller.email = cleanEmail;
     }
     if (phone !== undefined) seller.phone = String(phone).trim();
+    if (address !== undefined) seller.address = String(address || '').trim();
     if (avatar !== undefined) seller.avatar = String(avatar || '');
     if (isVerified !== undefined) seller.isVerified = !!isVerified;
     if (isBanned !== undefined) seller.isBanned = !!isBanned;
