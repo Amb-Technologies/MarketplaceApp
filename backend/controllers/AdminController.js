@@ -208,7 +208,7 @@ export const updateSeller = async (req, res) => {
     }
     let renamedShop = null;
     if (shopName !== undefined) {
-      const nextName = String(shopName).trim().replace(/\\s+/g, ' ');
+      const nextName = String(shopName).trim().replace(/\s+/g, ' ');
       if (nextName.length < 2 || nextName.length > 80)
         return res.status(400).json({ success: false, message: 'Shop name must be between 2 and 80 characters' });
       const currentName = seller.shopName;
