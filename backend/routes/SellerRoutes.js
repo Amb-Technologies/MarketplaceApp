@@ -43,7 +43,7 @@ router.get('/shops/public/:slug', async (req, res) => {
     if (!seller) return res.status(404).json({ success: false, message: 'Shop not found' });
     const shop = seller.shopProfiles.find(item => item.slug === slug);
     if (!shop) return res.status(404).json({ success: false, message: 'Shop not found' });
-    return res.json({ success: true, data: { _id: seller._id, sellerId: seller._id, ownerName: seller.fullName, avatar: seller.avatar, shopName: shop.name, slug: shop.slug, deliveryOptions: shop.deliveryOptions } });
+    return res.json({ success: true, data: { _id: seller._id, sellerId: seller._id, ownerName: seller.fullName, avatar: seller.avatar, followers: seller.followers || [], shopName: shop.name, slug: shop.slug, deliveryOptions: shop.deliveryOptions } });
   } catch {
     return res.status(400).json({ success: false, message: 'Invalid shop link' });
   }
