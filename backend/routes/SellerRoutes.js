@@ -43,7 +43,7 @@ router.get('/shops/public/:slug', async (req, res) => {
     if (!seller) return res.status(404).json({ success: false, message: 'Shop not found' });
     const shop = seller.shopProfiles.find(item => item.slug === slug);
     if (!shop) return res.status(404).json({ success: false, message: 'Shop not found' });
-    return res.json({ success: true, data: { sellerId: seller._id, ownerName: seller.fullName, avatar: seller.avatar, shopName: shop.name, slug: shop.slug, deliveryOptions: shop.deliveryOptions } });
+    return res.json({ success: true, data: { _id: seller._id, sellerId: seller._id, ownerName: seller.fullName, avatar: seller.avatar, shopName: shop.name, slug: shop.slug, deliveryOptions: shop.deliveryOptions } });
   } catch {
     return res.status(400).json({ success: false, message: 'Invalid shop link' });
   }
@@ -164,7 +164,7 @@ router.get('/by-shop/:shopName', async (req, res) => {
   try {
     const shopName = decodeURIComponent(req.params.shopName).trim().slice(0, 120);
     const seller = await Seller.findOne({ $expr: { $eq: [{ $toLower: '$shopName' }, shopName.toLowerCase()] }, isVerified: true })
-      .select('_id shopName fullName avatar followers customFollowers createdAt');
+      .select('_id shopName fullName avatar followers customFollowers createdAt shopProfiles');
     if (!seller) return res.status(404).json({ success: false, message: 'Seller not found' });
     res.json({ success: true, data: seller });
   } catch (err) {
