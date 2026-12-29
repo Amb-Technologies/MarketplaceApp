@@ -165,15 +165,13 @@ router.get('/by-shop/:shopName', async (req, res) => {
     const shopName = decodeURIComponent(req.params.shopName).trim().slice(0, 120);
     const seller = await Seller.findOne({
       isVerified: true,
-      $or: [
-        { $expr: { $eq: [{ $toLower: '$shopName' }, shopName.toLowerCase()] } },
-        { shops: { $in: [shopName] } },
-        { 'shopProfiles.name': { $regex: new RegExp('^' + shopName.replace(/[.*+?^${}()|[\]\\]/g, '\\\\    const seller = await Seller.findOne({ $expr: { $eq: [{ $toLower: '$shopName' }, shopName.toLowerCase()] }, isVerified: true })
-      .select('_id shopName fullName avatar followers customFollowers createdAt shopProfiles');
+      $or: [{ shopName }, { shops: shopName }, { 'shopProfiles.name': shopName }],
+    }).select('_id shopName fullName avatar followers customFollowers createdAt shops shopProfiles');
     if (!seller) return res.status(404).json({ success: false, message: 'Seller not found' });
-    const shopProfile = seller.shopProfiles?.find(item => item.name.toLowerCase() === shopName.toLowerCase());') + '
-    res.json({ success: true, data: { ...seller.toObject(), deliveryOptions: shopProfile?.deliveryOptions || null } });
-  } catch (err) {
+    await ensureShopProfiles(seller);
+    const shopProfile = seller.shopProfiles?.find(item => item.name.toLowerCase() === shopName.toLowerCase());
+    res.json({ success: true, data: { ...seller.toObject(), shopName, deliveryOptions: shopProfile?.deliveryOptions || null } });
+  } catch {
     res.status(400).json({ success: false, message: 'Invalid seller lookup' });
   }
 });
