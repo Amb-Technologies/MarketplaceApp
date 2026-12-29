@@ -116,10 +116,11 @@ function ReviewCard({ review }) {
 
 
 export default function SellerStore() {
-  const { sellerName } = useParams()
+  const { sellerName, shopSlug } = useParams()
   const decodedSeller  = decodeURIComponent(sellerName || '')
 
   const [sellerData, setSellerData]   = useState(null)   // DB seller document
+  const [shopData, setShopData] = useState(null)
   const [products, setProducts]       = useState([])
   const [reviews,  setReviews]        = useState([])
   const [avgRating, setAvgRating]     = useState(0)
@@ -145,10 +146,11 @@ export default function SellerStore() {
   useEffect(() => {
     const fetchSeller = async () => {
       try {
-        const res  = await fetch(`${API_URL}/sellers/by-shop/${encodeURIComponent(decodedSeller)}`)
+        const res  = await fetch(shopSlug ? `${API_URL}/sellers/shops/public/${encodeURIComponent(shopSlug)}` : `${API_URL}/sellers/by-shop/${encodeURIComponent(decodedSeller)}`)
         const data = await res.json()
         if (data.success) {
           setSellerData(data.data)
+          if (shopSlug) setShopData(data.data)
           const followerId = getFollowerId()
           const isFollowing = (data.data.followers || []).includes(followerId)
           setFollowing(isFollowing)
@@ -157,7 +159,7 @@ export default function SellerStore() {
       } catch { /* ignore */ }
     }
     fetchSeller()
-  }, [decodedSeller])
+  }, [decodedSeller, shopSlug])
 
   /* fetch products */
   useEffect(() => {
@@ -166,8 +168,9 @@ export default function SellerStore() {
       try {
         const res  = await fetch(`${API_URL}/products?limit=200`)
         const data = await res.json()
+        const shopName = shopData?.shopName || decodedSeller
         const all  = (data.products || []).filter(
-          p => p.seller?.toLowerCase() === decodedSeller.toLowerCase()
+          p => p.seller?.toLowerCase() === shopName.toLowerCase()
         )
 
         if (sortBy === 'price-asc')  all.sort((a, b) => a.price - b.price)
@@ -183,7 +186,7 @@ export default function SellerStore() {
       }
     }
     fetchProducts()
-  }, [decodedSeller, sortBy, page])
+  }, [decodedSeller, shopSlug, shopData?.shopName, sortBy, page])
 
 
   /* fetch reviews */
@@ -194,7 +197,7 @@ export default function SellerStore() {
       setReviews(data.reviews || [])
       setAvgRating(data.avgRating || 0)
     } catch { /* ignore */ }
-  }, [decodedSeller])
+  }, [shopData?.shopName, decodedSeller])
 
   useEffect(() => { fetchReviews() }, [fetchReviews])
 
@@ -232,7 +235,7 @@ export default function SellerStore() {
       const res = await fetch(`${API_URL}/reviews`, {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sellerName: decodedSeller, ...form }),
+        body: JSON.stringify({ sellerName: shopData?.shopName || decodedSeller, ...form }),
       })
       if (!res.ok) throw new Error()
       setForm({ userName: '', rating: 0, comment: '' })
@@ -266,7 +269,7 @@ export default function SellerStore() {
           </div>
           <div className="flex-1 text-center sm:text-left">
             <h2 className="text-xl font-bold text-[#1f2937] flex items-center gap-2 justify-center sm:justify-start">
-              {decodedSeller}
+              {shopData?.shopName || decodedSeller}
               <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-[#0080FF]" viewBox="0 0 20 20" fill="currentColor">
                 <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
               </svg>
