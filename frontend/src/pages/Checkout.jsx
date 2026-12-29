@@ -77,6 +77,8 @@ export default function Checkout() {
   const { isLoggedIn, token, user } = useAuth()
 
   const [orderItems, setOrderItems] = useState([])
+  const [deliveryConfig, setDeliveryConfig] = useState({})
+  const [deliveryChoices, setDeliveryChoices] = useState({})
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
   const [orderSuccess, setOrderSuccess] = useState(false)
@@ -138,6 +140,35 @@ export default function Checkout() {
       if (raw) setOrderItems(JSON.parse(raw))
     }
   }, [isBuyNow])
+
+  useEffect(() => {
+    let active = true
+    const shopNames = [...new Set(orderItems.map(item => item.seller || '').filter(Boolean))]
+    if (!shopNames.length) return () => { active = false }
+    Promise.all(shopNames.map(async shopName => {
+      try {
+        const res = await fetch(`${API_URL}/sellers/by-shop/${encodeURIComponent(shopName)}`)
+        const data = await res.json()
+        return [shopName, data.success ? data.data.deliveryOptions : null]
+      } catch { return [shopName, null] }
+    })).then(entries => {
+      if (!active) return
+      const config = Object.fromEntries(entries)
+      setDeliveryConfig(prev => ({ ...prev, ...config }))
+      setDeliveryChoices(prev => {
+        const next = { ...prev }
+        for (const [shopName, options] of entries) {
+          const enabled = Object.entries(options || {}).find(([, value]) => value?.enabled)
+          next[shopName] = {
+            method: next[shopName]?.method || ({ courier: 'courier', dispatchRider: 'dispatch_rider', pickup: 'physical_pickup', doorstep: 'doorstep_delivery' }[enabled?.[0]] || 'courier'),
+            preferredDate: next[shopName]?.preferredDate || new Date(Date.now() + 86400000).toISOString().slice(0, 10),
+          }
+        }
+        return next
+      })
+    })
+    return () => { active = false }
+  }, [orderItems])
 
   // Compute totals using effective price
   const originalSubtotal = orderItems.reduce((s, i) => s + (i.price || 0) * (i.quantity || 1), 0)
@@ -202,6 +233,7 @@ export default function Checkout() {
         paymentMethod:  form.payment_option,
         additionalInfo: form.additional_info,
         deliveryType:   form.delivery_type,
+        deliverySelections: sellers.map(shopName => ({ shopName, ...(deliveryChoices[shopName] || {}) })),
       }
 
       const headers = { 'Content-Type': 'application/json' }
@@ -355,29 +387,28 @@ export default function Checkout() {
                             </ul>
                           </div>
                           <div className="md:w-1/2 mb-2">
-                            <h6 className="text-sm font-bold mt-3 mb-3 text-[#292933]">Choose Delivery Type</h6>
-                            <div className="flex gap-3 flex-wrap">
-                              {[{ value: 'home_delivery', label: 'Home Delivery' }, { value: 'pickup_point', label: 'Pickup Point' }].map(opt => (
-                                <label key={opt.value} className="cursor-pointer">
-                                  <input type="radio" name="shipping_type" value={opt.value}
-                                    checked={form.delivery_type === opt.value}
-                                    onChange={() => set('delivery_type', opt.value)} className="sr-only" />
-                                  <span className={`flex items-center gap-2 border px-4 py-3 transition-colors rounded ${
-                                    form.delivery_type === opt.value
-                                      ? 'border-[#0080FF] bg-blue-50' : 'border-[#e5e7eb] bg-white hover:border-[#0080FF]'
-                                  }`}>
-                                    <span className={`w-4 h-4 rounded-full border-2 flex-shrink-0 flex items-center justify-center ${
-                                      form.delivery_type === opt.value ? 'border-[#0080FF]' : 'border-[#d1d5db]'
-                                    }`}>
-                                      {form.delivery_type === opt.value && (
-                                        <span className="w-[8px] h-[8px] rounded-full bg-[#0080FF] block" />
-                                      )}
-                                    </span>
-                                    <span className="text-sm font-semibold text-[#292933] pl-2">{opt.label}</span>
-                                  </span>
+                            <h6 className="text-sm font-bold mt-3 mb-3 text-[#292933]">Choose delivery or pickup</h6>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                              {[
+                                { key: 'courier', value: 'courier', label: 'Courier' },
+                                { key: 'dispatchRider', value: 'dispatch_rider', label: 'Dispatch rider' },
+                                { key: 'pickup', value: 'physical_pickup', label: 'Physical pickup' },
+                                { key: 'doorstep', value: 'doorstep_delivery', label: 'Doorstep delivery' },
+                              ].filter(opt => deliveryConfig[seller]?.[opt.key]?.enabled).map(opt => {
+                                const selected = deliveryChoices[seller]?.method === opt.value
+                                const fee = Number(deliveryConfig[seller]?.[opt.key]?.fee || 0)
+                                return <label key={opt.value} className={`cursor-pointer rounded-lg border p-3 transition-colors ${selected ? 'border-[#0080FF] bg-blue-50' : 'border-[#e5e7eb] bg-white hover:border-[#0080FF]'}`}>
+                                  <input type="radio" name={`delivery-${seller}`} checked={selected} onChange={() => setDeliveryChoices(prev => ({ ...prev, [seller]: { ...prev[seller], method: opt.value } }))} className="sr-only" />
+                                  <span className="block text-sm font-semibold text-[#292933]">{opt.label}</span>
+                                  <span className="block text-xs text-[#64748b] mt-1">{fee === 0 ? 'Free' : `₦${fee.toLocaleString('en-NG')}`}</span>
                                 </label>
-                              ))}
+                              })}
                             </div>
+                            {deliveryConfig[seller] && !Object.values(deliveryConfig[seller]).some(option => option?.enabled) && <p className="text-xs text-rose-600">This shop has not enabled a delivery method yet. Contact the seller.</p>}
+                            {deliveryConfig[seller] && Object.values(deliveryConfig[seller]).some(option => option?.enabled) && <div className="mt-3 max-w-xs">
+                              <label className="block text-xs font-semibold text-[#475569] mb-1">Preferred delivery / pickup date</label>
+                              <input type="date" min={new Date(Date.now() + 86400000).toISOString().slice(0, 10)} value={deliveryChoices[seller]?.preferredDate || ''} onChange={e => setDeliveryChoices(prev => ({ ...prev, [seller]: { ...prev[seller], preferredDate: e.target.value } }))} className="w-full border border-[#d1d5db] rounded px-3 py-2 text-sm" />
+                            </div>}
                           </div>
                         </div>
                       </div>
