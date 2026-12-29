@@ -60,7 +60,7 @@ function ProductCard({ product }) {
   const hoverImage = product.image2 || null
   return (
     <div
-      className="border border-[#e5e7eb] bg-white group cursor-pointer hover:shadow-md transition-shadow overflow-hidden rounded"
+      className="relative border border-[#e8edf1] bg-white group cursor-pointer hover:-translate-y-1 hover:shadow-xl transition-all duration-300 overflow-hidden rounded-2xl"
       onClick={() => navigate(`/product/${product._id}`)}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
@@ -70,7 +70,7 @@ function ProductCard({ product }) {
           {product.badge}
         </span>
       )}
-      <div className="relative overflow-hidden bg-[#f9fafb] h-44 flex items-center justify-center">
+      <div className="relative overflow-hidden bg-[#f4f8fa] h-44 sm:h-52 flex items-center justify-center">
         <img
           src={(hovered && hoverImage) ? hoverImage : (product.image || PH)}
           alt={product.title}
@@ -78,9 +78,9 @@ function ProductCard({ product }) {
           onError={e => { e.target.src = PH }}
         />
       </div>
-      <div className="p-3">
+      <div className="p-3.5">
         <p className="text-[12px] text-[#292933] leading-snug line-clamp-2 mb-1 min-h-[2.5rem]">{product.title}</p>
-        <p className="text-[14px] font-bold text-[#0080FF]">${product.price?.toFixed(2)}</p>
+        <p className="text-[14px] font-bold text-[#073b4c]">₦{Number(product.price || 0).toLocaleString('en-NG')}</p>
         {product.brand && <p className="text-[11px] text-[#9ca3af] mt-0.5">{product.brand}</p>}
       </div>
     </div>
@@ -250,17 +250,17 @@ export default function SellerStore() {
   }
 
   return (
-    <div className="py-6 bg-[#f9fafb] min-h-screen">
+    <div className="py-6 sm:py-10 bg-[#f5f8fa] min-h-screen">
       <Container>
 
         {/* Breadcrumb */}
         <div className="flex items-center justify-between mb-5">
-          <h1 className="text-xl font-bold text-[#1f2937]">Seller Store</h1>
+          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#073b4c]">Explore the shop</h1>
           <Breadcrumb items={[{ label: 'Sellers', href: '/seller' }, { label: decodedSeller }]} />
         </div>
 
         {/* Seller banner */}
-        <div className="bg-white border border-[#e5e7eb] rounded-lg p-6 flex flex-col sm:flex-row items-center gap-5 mb-6">
+        <div className="bg-gradient-to-br from-white via-white to-[#eaf7fb] border border-[#dce9ee] rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row items-center gap-5 mb-6 shadow-sm">
           <div
             className="w-20 h-20 rounded-full flex items-center justify-center text-white text-3xl font-bold flex-shrink-0"
             style={{ backgroundColor: meta.color }}
@@ -302,7 +302,7 @@ export default function SellerStore() {
         </div>
 
         {/* Products section */}
-        <div className="bg-white border border-[#e5e7eb] rounded-lg p-5 mb-6">
+        <div className="bg-white border border-[#e5e7eb] rounded-2xl p-5 sm:p-6 mb-6 shadow-sm">
           <div className="flex items-center justify-between flex-wrap gap-3 mb-4">
             <h3 className="text-base font-bold text-[#1f2937]">Products</h3>
             <select
