@@ -154,7 +154,7 @@ export const placeOrder = async (req, res) => {
 export const placeGuestOrder = async (req, res) => {
   const reservedStock = [];
   try {
-    const { items, shippingAddress, paymentMethod, additionalInfo, deliveryType } = req.body;
+    const { items, shippingAddress, paymentMethod, additionalInfo, deliveryType, deliverySelections } = req.body;
     if (!Array.isArray(items) || items.length === 0 || items.length > 50) {
       return res.status(400).json({ success: false, message: 'Order must contain between 1 and 50 items' });
     }
@@ -214,7 +214,9 @@ export const placeGuestOrder = async (req, res) => {
       reservedStock.push(item);
     }
 
-    const totalAmount = trustedItems.reduce((sum, item) => sum + item.price * item.qty, 0);
+    const resolvedDeliveries = await validateDeliverySelections(trustedItems, deliverySelections);
+    const deliveryTotal = resolvedDeliveries.reduce((sum, item) => sum + item.fee, 0);
+    const totalAmount = trustedItems.reduce((sum, item) => sum + item.price * item.qty, 0) + deliveryTotal;
     const order = await Order.create({
       items: trustedItems, totalAmount, status: 'pending', paymentStatus: 'unpaid',
       shippingAddress: guest, paymentMethod: 'cash_on_delivery',
