@@ -42,17 +42,21 @@ async function validateDeliverySelections(items, requested = []) {
 
 async function notifyShopSellers(order, deliveries) {
   for (const delivery of deliveries) {
-    await Seller.updateOne(
-      { $or: [{ shopName: delivery.shopName }, { shops: delivery.shopName }, { 'shopProfiles.name': delivery.shopName }] },
-      { $push: { notifications: { $each: [{
-        title: 'New order received',
-        message: `New order for ${delivery.shopName}. Review the order and delivery date.`,
-        orderId: order._id,
-        shopName: delivery.shopName,
-        read: false,
-        createdAt: new Date(),
-      }], $slice: -50 } } }
-    );
+    try {
+      await Seller.updateOne(
+        { $or: [{ shopName: delivery.shopName }, { shops: delivery.shopName }, { 'shopProfiles.name': delivery.shopName }] },
+        { $push: { notifications: { $each: [{
+          title: 'New order received',
+          message: `New order for ${delivery.shopName}. Review the order and delivery date.`,
+          orderId: order._id,
+          shopName: delivery.shopName,
+          read: false,
+          createdAt: new Date(),
+        }], $slice: -50 } } }
+      );
+    } catch (error) {
+      console.error('Seller notification could not be saved:', error?.name || 'Error');
+    }
   }
 }
 
