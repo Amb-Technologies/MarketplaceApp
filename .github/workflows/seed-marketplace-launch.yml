@@ -1,0 +1,41 @@
+name: Seed Vendo marketplace launch catalogue
+
+on:
+  workflow_dispatch:
+    inputs:
+      seller_emails:
+        description: Comma-separated existing seller account emails to populate (defaults to known demo seller accounts)
+        required: false
+        type: string
+        default: cottontailsave@gmail.com,seller.one@vendo.example,seller.two@vendo.example
+
+permissions:
+  contents: read
+
+jobs:
+  seed-marketplace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci
+
+      - name: Seed Vendo launch catalogue, shops and policies
+        working-directory: backend
+        env:
+          NODE_ENV: production
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          MONGODB_DATABASE: marketplaceapp
+          VENDO_SELLER_EMAILS: ${{ inputs.seller_emails }}
+        run: node scripts/seed-marketplace-launch.js

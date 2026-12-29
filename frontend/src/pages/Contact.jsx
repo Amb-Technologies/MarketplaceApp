@@ -1,209 +1,82 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import Container from '../components/common/Container'
 import Breadcrumb from '../components/common/Breadcrumb'
 
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
+
 export default function Contact() {
-  const [form, setForm] = useState({ name: '', email: '', phone: '', query: '' })
-  const [contactInfo, setContactInfo] = useState({
-    address: '',
-    phone: '',
-    email: '',
-    description: ''
-  })
-  const [loading, setLoading] = useState(true)
+  const [form, setForm] = useState({ name: '', email: '', query: '' })
   const [submitting, setSubmitting] = useState(false)
+  const [feedback, setFeedback] = useState({ type: '', message: '' })
 
-  useEffect(() => {
-    fetchContactInfo()
-  }, [])
+  const handleChange = event => setForm(current => ({ ...current, [event.target.name]: event.target.value }))
 
-  const fetchContactInfo = async () => {
-    try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/contact/info`)
-      const data = await response.json()
-
-      if (data.success) {
-        setContactInfo({
-          address: data.data?.contactInfo?.address || '',
-          phone: data.data?.contactInfo?.phone || '',
-          email: data.data?.contactInfo?.email || '',
-          description: data.data?.description || ''
-        })
-      }
-    } catch (error) {
-      console.error('Error fetching contact info:', error)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const handleChange = e => setForm(f => ({ ...f, [e.target.name]: e.target.value }))
-
-  const handleSubmit = async () => {
-    // Validate form
-    if (!form.name || !form.email || !form.query) {
-      alert('Please fill in all required fields (Name, Email, and Query)')
+  const handleSubmit = async event => {
+    event.preventDefault()
+    setFeedback({ type: '', message: '' })
+    if (!form.name.trim() || !form.email.trim() || !form.query.trim()) {
+      setFeedback({ type: 'error', message: 'Please enter your name, email address and message.' })
       return
     }
-
     setSubmitting(true)
-
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/contact/submit`, {
+      const response = await fetch(`${API_URL}/contact/submit`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(form),
       })
-
       const data = await response.json()
-
-      if (data.success) {
-        alert(data.message)
-        setForm({ name: '', email: '', phone: '', query: '' })
-      } else {
-        alert(data.message || 'Error submitting form')
-      }
+      if (!response.ok || !data.success) throw new Error(data.message || 'We could not submit your message. Please try again.')
+      setForm({ name: '', email: '', query: '' })
+      setFeedback({ type: 'success', message: 'Thank you. Your message has been received by the Vendo support team.' })
     } catch (error) {
-      console.error('Error submitting form:', error)
-      alert('Error submitting form. Please try again.')
+      setFeedback({ type: 'error', message: error.message || 'Something went wrong. Please try again.' })
     } finally {
       setSubmitting(false)
     }
   }
 
-  if (loading) {
-    return (
-      <div className="py-6">
-        <Container>
-          <div className="flex items-center justify-between mb-6">
-            <h1 className="text-xl font-bold text-gray-800">Contact Us</h1>
-            <Breadcrumb items={[{ label: 'Contact Us' }]} />
-          </div>
-          <div className="text-center py-12">Loading contact information...</div>
-        </Container>
-      </div>
-    )
-  }
-
   return (
-    <div className="py-6">
+    <div className="bg-[#f7f8fb] py-8 md:py-12">
       <Container>
-        <div className="flex items-center justify-between mb-6">
-          <h1 className="text-xl font-bold text-gray-800">Contact Us</h1>
+        <div className="mb-7 flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-2xl font-bold text-slate-900">Contact Vendo</h1>
           <Breadcrumb items={[{ label: 'Contact Us' }]} />
         </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 max-w-4xl mx-auto">
-          {/* Left - Info */}
-          <div>
-            <h2 className="text-[26px] font-bold text-gray-800 mb-3">Contact us</h2>
-            <p className="text-[14px] text-gray-600 mb-6">
-              {contactInfo.description}
+        <div className="mx-auto grid max-w-5xl gap-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:grid-cols-[0.9fr_1.1fr] md:p-9">
+          <div className="rounded-xl bg-[#eff6ff] p-6 md:p-7">
+            <span className="text-xs font-bold uppercase tracking-widest text-blue-700">We’re here to help</span>
+            <h2 className="mt-3 text-2xl font-bold leading-tight text-slate-900">How can we help you today?</h2>
+            <p className="mt-4 text-sm leading-7 text-slate-600">
+              Have a question about an order, a shop, selling on Vendo or using the marketplace? Send our team a message and we’ll follow up using the email address you provide.
             </p>
-
-
-            {/* Address */}
-            <div className="flex items-start gap-4 mb-5">
-              <div className="w-10 h-10 rounded-full border border-gray-200 flex items-center justify-center flex-shrink-0 bg-gray-50">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                </svg>
-              </div>
-              <div>
-                <h4 className="font-bold text-gray-800 text-[15px] mb-0.5">Address</h4>
-                <p className="text-[14px] text-gray-600">{contactInfo.address}</p>
-              </div>
-            </div>
-
-
-            {/* Phone */}
-            <div className="flex items-start gap-4 mb-5">
-              <div className="w-10 h-10 rounded-full border border-gray-200 flex items-center justify-center flex-shrink-0 bg-gray-50">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-                </svg>
-              </div>
-              <div>
-                <h4 className="font-bold text-gray-800 text-[15px] mb-0.5">Phone</h4>
-                <p className="text-[14px] text-gray-600">{contactInfo.phone}</p>
-              </div>
-            </div>
-
-
-            {/* Email */}
-            <div className="flex items-start gap-4">
-              <div className="w-10 h-10 rounded-full border border-gray-200 flex items-center justify-center flex-shrink-0 bg-gray-50">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                </svg>
-              </div>
-              <div>
-                <h4 className="font-bold text-gray-800 text-[15px] mb-0.5">Email Address</h4>
-                <p className="text-[14px] text-gray-600">{contactInfo.email}</p>
-              </div>
+            <div className="mt-7 rounded-lg border border-blue-100 bg-white p-4">
+              <p className="text-sm font-semibold text-slate-800">Marketplace support</p>
+              <p className="mt-1 text-xs leading-5 text-slate-500">Please include enough detail for us to understand your request. Do not send passwords or payment card information.</p>
             </div>
           </div>
-
-
-          {/* Right - Form */}
-          <div>
-            <div className="space-y-4">
-              <div>
-                <label className="block text-[13px] font-medium text-gray-700 mb-1">Name</label>
-                <input
-                  type="text"
-                  name="name"
-                  placeholder="Enter Name"
-                  value={form.name}
-                  onChange={handleChange}
-                  className="w-full border border-gray-200 rounded px-3 py-2 text-[13px] outline-none focus:border-primary focus:border-2 transition-colors"
-                />
-              </div>
-              <div>
-                <label className="block text-[13px] font-medium text-gray-700 mb-1">Email</label>
-                <input
-                  type="email"
-                  name="email"
-                  placeholder="Enter Email"
-                  value={form.email}
-                  onChange={handleChange}
-                  className="w-full border border-gray-200 rounded px-3 py-2 text-[13px] outline-none focus:border-primary focus:border-2 transition-colors"
-                />
-              </div>
-              <div>
-                <label className="block text-[13px] font-medium text-gray-700 mb-1">Phone no. (optional)</label>
-                <input
-                  type="tel"
-                  name="phone"
-                  placeholder="Enter Phone"
-                  value={form.phone}
-                  onChange={handleChange}
-                  className="w-full border border-gray-200 rounded px-3 py-2 text-[13px] outline-none focus:border-primary focus:border-2 transition-colors"
-                />
-              </div>
-              <div>
-                <label className="block text-[13px] font-medium text-gray-700 mb-1">Tell us about your query</label>
-                <textarea
-                  name="query"
-                  placeholder="Type here.."
-                  value={form.query}
-                  onChange={handleChange}
-                  rows={5}
-                  className="w-full border border-gray-200 rounded px-3 py-2 text-[13px] outline-none focus:border-primary focus:border-2 transition-colors resize-none"
-                />
-              </div>
-              <button
-                onClick={handleSubmit}
-                disabled={submitting}
-                className="w-full bg-primary text-white py-2.5 rounded text-[14px] font-medium hover:bg-blue-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {submitting ? 'Submitting...' : 'Submit'}
-              </button>
+          <form onSubmit={handleSubmit} className="space-y-5">
+            <div>
+              <label htmlFor="contact-name" className="mb-1.5 block text-sm font-medium text-slate-700">Your name</label>
+              <input id="contact-name" name="name" autoComplete="name" required maxLength={100} value={form.name} onChange={handleChange}
+                placeholder="Enter your name" className="w-full rounded-lg border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
             </div>
-          </div>
+            <div>
+              <label htmlFor="contact-email" className="mb-1.5 block text-sm font-medium text-slate-700">Email address</label>
+              <input id="contact-email" name="email" type="email" autoComplete="email" required maxLength={160} value={form.email} onChange={handleChange}
+                placeholder="you@example.com" className="w-full rounded-lg border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
+            </div>
+            <div>
+              <label htmlFor="contact-query" className="mb-1.5 block text-sm font-medium text-slate-700">How can we help?</label>
+              <textarea id="contact-query" name="query" required maxLength={4000} rows={6} value={form.query} onChange={handleChange}
+                placeholder="Write your message here..." className="w-full resize-y rounded-lg border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
+            </div>
+            {feedback.message && <p role="status" className={`rounded-lg px-4 py-3 text-sm ${feedback.type === 'success' ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-700'}`}>{feedback.message}</p>}
+            <button type="submit" disabled={submitting} className="w-full rounded-lg bg-[#0878e8] px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60">
+              {submitting ? 'Sending message…' : 'Send message'}
+            </button>
+            <p className="text-xs text-slate-400">Your message is saved securely for the Vendo support team to review.</p>
+          </form>
         </div>
       </Container>
     </div>
