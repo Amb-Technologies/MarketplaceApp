@@ -8,7 +8,7 @@ const router = express.Router();
 
 const makeShopSlug = (name, sellerId) => {
   const base = String(name || 'shop').toLowerCase().normalize('NFKD')
-    .replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'shop';
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'shop';
   return `${base}-${String(sellerId).slice(-6)}`;
 };
 
