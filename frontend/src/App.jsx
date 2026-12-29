@@ -304,6 +304,7 @@ function Layout() {
           <Route path="/category/:categoryName"  element={<CategoryProducts />} />
           <Route path="/blog/:id"                element={<BlogDetails />} />
           <Route path="/seller/:sellerName"      element={<SellerStore />} />
+          <Route path="/shop/:shopSlug"          element={<SellerStore />} />
           <Route path="/brand/:brandName"        element={<BrandProducts />} />
           <Route path="/flash-sale/deal/:dealId" element={<FlashSaleDealProducts />} />
           <Route path="/search"                  element={<SearchResults />} />
