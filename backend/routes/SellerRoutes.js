@@ -166,7 +166,8 @@ router.get('/by-shop/:shopName', async (req, res) => {
     const seller = await Seller.findOne({ $expr: { $eq: [{ $toLower: '$shopName' }, shopName.toLowerCase()] }, isVerified: true })
       .select('_id shopName fullName avatar followers customFollowers createdAt shopProfiles');
     if (!seller) return res.status(404).json({ success: false, message: 'Seller not found' });
-    res.json({ success: true, data: seller });
+    const shopProfile = seller.shopProfiles?.find(item => item.name.toLowerCase() === shopName.toLowerCase());
+    res.json({ success: true, data: { ...seller.toObject(), deliveryOptions: shopProfile?.deliveryOptions || null } });
   } catch (err) {
     res.status(400).json({ success: false, message: 'Invalid seller lookup' });
   }
