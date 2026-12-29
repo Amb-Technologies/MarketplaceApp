@@ -105,12 +105,19 @@ try {
   for (const seller of sellers) {
     const firstShop = String(seller.shopName || seller.shops?.[0] || '').trim();
     if (!firstShop) continue;
-    const shopNames = [firstShop, `${firstShop} Finds`];
-    const profiles = Array.isArray(seller.shopProfiles) ? [...seller.shopProfiles] : [];
+    const existingNames = [
+      firstShop,
+      ...(seller.shops || []).filter(name => String(name).trim() && String(name).trim() !== firstShop),
+      ...(seller.shopProfiles || []).map(profile => profile.name).filter(name => String(name).trim() && String(name).trim() !== firstShop),
+    ];
+    const shopNames = [...new Set(existingNames.map(name => String(name).trim()))].slice(0, 2);
+    if (shopNames.length < 2) shopNames.push(`${firstShop} Finds`);
 
-    for (let index = 0; index < 2; index += 1) {
+    const existingProfiles = Array.isArray(seller.shopProfiles) ? [...seller.shopProfiles] : [];
+    const profiles = [];
+    for (let index = 0; index < shopNames.length; index += 1) {
       const name = shopNames[index];
-      let profile = profiles.find(item => item.name.toLowerCase() === name.toLowerCase());
+      let profile = existingProfiles.find(item => item.name.toLowerCase() === name.toLowerCase());
       if (!profile) {
         const base = slugify(name);
         let slug = `${base}-${String(seller._id).slice(-6)}-${index + 1}`;
@@ -120,16 +127,15 @@ try {
           slug = `${base}-${String(seller._id).slice(-6)}-${index + 1}-${suffix}`;
         }
         profile = { name, slug, deliveryOptions };
-        profiles.push(profile);
       } else {
         profile.deliveryOptions = profile.deliveryOptions || deliveryOptions;
       }
-      if (!seller.shops.includes(name)) seller.shops.push(name);
+      profiles.push(profile);
       storefronts.push({ seller: seller.email, shopName: name, slug: profile.slug });
     }
 
-    seller.shopProfiles = profiles.slice(0, 2);
-    seller.shops = [...new Set([firstShop, shopNames[1]])].slice(0, 2);
+    seller.shopProfiles = profiles;
+    seller.shops = shopNames;
     await seller.save();
 
     for (let shopIndex = 0; shopIndex < 2; shopIndex += 1) {
