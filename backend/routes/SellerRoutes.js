@@ -6,17 +6,70 @@ import { rateLimit } from '../middleware/rateLimit.js';
 
 const router = express.Router();
 
+const makeShopSlug = (name, sellerId) => {
+  const base = String(name || 'shop').toLowerCase().normalize('NFKD')
+    .replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'shop';
+  return `${base}-${String(sellerId).slice(-6)}`;
+};
+
+const ensureShopProfiles = async (seller) => {
+  if (!seller.shops?.length) seller.shops = [seller.shopName];
+  let changed = false;
+  for (const name of seller.shops) {
+    if (!seller.shopProfiles.some(shop => shop.name.toLowerCase() === name.toLowerCase())) {
+      seller.shopProfiles.push({ name, slug: makeShopSlug(name, seller._id) });
+      changed = true;
+    }
+  }
+  if (changed) await seller.save();
+};
+
 router.get('/shops', verifyToken, requireSeller, async (req, res) => {
   try {
-    const seller = await Seller.findById(req.user.id).select('shopName shops');
+    const seller = await Seller.findById(req.user.id).select('shopName shops shopProfiles');
     if (!seller) return res.status(404).json({ success: false, message: 'Seller not found' });
-    if (!seller.shops?.length) {
-      seller.shops = [seller.shopName];
-      await seller.save();
-    }
-    return res.json({ success: true, data: { shops: seller.shops, activeShop: seller.shopName, limit: 2 } });
+    await ensureShopProfiles(seller);
+    return res.json({ success: true, data: { shops: seller.shops, shopProfiles: seller.shopProfiles, activeShop: seller.shopName, limit: 2 } });
   } catch {
     return res.status(500).json({ success: false, message: 'Unable to load your shops' });
+  }
+});
+
+router.get('/shops/public/:slug', async (req, res) => {
+  try {
+    const slug = String(req.params.slug || '').toLowerCase().trim().slice(0, 80);
+    const seller = await Seller.findOne({ isVerified: true, 'shopProfiles.slug': slug })
+      .select('fullName avatar shopName shops shopProfiles isVerified');
+    if (!seller) return res.status(404).json({ success: false, message: 'Shop not found' });
+    const shop = seller.shopProfiles.find(item => item.slug === slug);
+    if (!shop) return res.status(404).json({ success: false, message: 'Shop not found' });
+    return res.json({ success: true, data: { sellerId: seller._id, ownerName: seller.fullName, avatar: seller.avatar, shopName: shop.name, slug: shop.slug, deliveryOptions: shop.deliveryOptions } });
+  } catch {
+    return res.status(400).json({ success: false, message: 'Invalid shop link' });
+  }
+});
+
+router.patch('/shops/delivery', verifyToken, requireSeller, async (req, res) => {
+  try {
+    const { shopName, deliveryOptions } = req.body || {};
+    const seller = await Seller.findById(req.user.id);
+    if (!seller) return res.status(404).json({ success: false, message: 'Seller not found' });
+    await ensureShopProfiles(seller);
+    const shop = seller.shopProfiles.find(item => item.name === shopName);
+    if (!shop) return res.status(404).json({ success: false, message: 'Shop not found' });
+    const methods = ['courier', 'dispatchRider', 'pickup', 'doorstep'];
+    for (const method of methods) {
+      const incoming = deliveryOptions?.[method];
+      if (!incoming) continue;
+      const fee = Number(incoming.fee);
+      if (!Number.isFinite(fee) || fee < 0 || fee > 100000000) return res.status(400).json({ success: false, message: 'Delivery fees must be valid non-negative amounts' });
+      shop.deliveryOptions[method].enabled = incoming.enabled === true;
+      shop.deliveryOptions[method].fee = fee;
+    }
+    await seller.save();
+    return res.json({ success: true, data: { shopName: shop.name, deliveryOptions: shop.deliveryOptions } });
+  } catch {
+    return res.status(500).json({ success: false, message: 'Unable to save delivery settings' });
   }
 });
 
@@ -33,14 +86,14 @@ router.post('/shops', verifyToken, requireSeller, async (req, res) => {
       return res.status(409).json({ success: false, message: 'You already own a shop with that name' });
     if (shops.length >= 2)
       return res.status(403).json({ success: false, message: 'Your account can currently create a maximum of 2 shops' });
+    const slug = makeShopSlug(shopName, seller._id);
     const updated = await Seller.findOneAndUpdate(
       { _id: seller._id, $expr: { $lt: [{ $size: { $ifNull: ['$shops', []] } }, 2] } },
-      { $addToSet: { shops: shopName } },
+      { $addToSet: { shops: shopName }, $push: { shopProfiles: { name: shopName, slug } } },
       { new: true }
-    ).select('shopName shops');
+    ).select('shopName shops shopProfiles');
     if (!updated) return res.status(409).json({ success: false, message: 'Shop limit reached. Refresh and try again.' });
-    if (!updated.shops.length) updated.shops = [updated.shopName];
-    return res.status(201).json({ success: true, data: { shops: updated.shops, activeShop: updated.shopName, limit: 2 } });
+    return res.status(201).json({ success: true, data: { shops: updated.shops, shopProfiles: updated.shopProfiles, activeShop: updated.shopName, limit: 2 } });
   } catch {
     return res.status(500).json({ success: false, message: 'Unable to create shop' });
   }
