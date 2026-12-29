@@ -60,7 +60,7 @@ function ProductCard({ product }) {
   const hoverImage = product.image2 || null
   return (
     <div
-      className="border border-[#e5e7eb] bg-white group cursor-pointer hover:shadow-md transition-shadow overflow-hidden rounded"
+      className="relative border border-[#e8edf1] bg-white group cursor-pointer hover:-translate-y-1 hover:shadow-xl transition-all duration-300 overflow-hidden rounded-2xl"
       onClick={() => navigate(`/product/${product._id}`)}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
@@ -70,7 +70,7 @@ function ProductCard({ product }) {
           {product.badge}
         </span>
       )}
-      <div className="relative overflow-hidden bg-[#f9fafb] h-44 flex items-center justify-center">
+      <div className="relative overflow-hidden bg-[#f4f8fa] h-44 sm:h-52 flex items-center justify-center">
         <img
           src={(hovered && hoverImage) ? hoverImage : (product.image || PH)}
           alt={product.title}
@@ -78,9 +78,9 @@ function ProductCard({ product }) {
           onError={e => { e.target.src = PH }}
         />
       </div>
-      <div className="p-3">
+      <div className="p-3.5">
         <p className="text-[12px] text-[#292933] leading-snug line-clamp-2 mb-1 min-h-[2.5rem]">{product.title}</p>
-        <p className="text-[14px] font-bold text-[#0080FF]">${product.price?.toFixed(2)}</p>
+        <p className="text-[14px] font-bold text-[#073b4c]">₦{Number(product.price || 0).toLocaleString('en-NG')}</p>
         {product.brand && <p className="text-[11px] text-[#9ca3af] mt-0.5">{product.brand}</p>}
       </div>
     </div>
@@ -116,10 +116,11 @@ function ReviewCard({ review }) {
 
 
 export default function SellerStore() {
-  const { sellerName } = useParams()
+  const { sellerName, shopSlug } = useParams()
   const decodedSeller  = decodeURIComponent(sellerName || '')
 
   const [sellerData, setSellerData]   = useState(null)   // DB seller document
+  const [shopData, setShopData] = useState(null)
   const [products, setProducts]       = useState([])
   const [reviews,  setReviews]        = useState([])
   const [avgRating, setAvgRating]     = useState(0)
@@ -145,10 +146,11 @@ export default function SellerStore() {
   useEffect(() => {
     const fetchSeller = async () => {
       try {
-        const res  = await fetch(`${API_URL}/sellers/by-shop/${encodeURIComponent(decodedSeller)}`)
+        const res  = await fetch(shopSlug ? `${API_URL}/sellers/shops/public/${encodeURIComponent(shopSlug)}` : `${API_URL}/sellers/by-shop/${encodeURIComponent(decodedSeller)}`)
         const data = await res.json()
         if (data.success) {
           setSellerData(data.data)
+          if (shopSlug) setShopData(data.data)
           const followerId = getFollowerId()
           const isFollowing = (data.data.followers || []).includes(followerId)
           setFollowing(isFollowing)
@@ -157,7 +159,7 @@ export default function SellerStore() {
       } catch { /* ignore */ }
     }
     fetchSeller()
-  }, [decodedSeller])
+  }, [decodedSeller, shopSlug])
 
   /* fetch products */
   useEffect(() => {
@@ -166,8 +168,9 @@ export default function SellerStore() {
       try {
         const res  = await fetch(`${API_URL}/products?limit=200`)
         const data = await res.json()
+        const shopName = shopData?.shopName || decodedSeller
         const all  = (data.products || []).filter(
-          p => p.seller?.toLowerCase() === decodedSeller.toLowerCase()
+          p => p.seller?.toLowerCase() === shopName.toLowerCase()
         )
 
         if (sortBy === 'price-asc')  all.sort((a, b) => a.price - b.price)
@@ -183,18 +186,20 @@ export default function SellerStore() {
       }
     }
     fetchProducts()
-  }, [decodedSeller, sortBy, page])
+  }, [decodedSeller, shopSlug, shopData?.shopName, sortBy, page])
 
 
   /* fetch reviews */
   const fetchReviews = useCallback(async () => {
     try {
-      const res  = await fetch(`${API_URL}/reviews/${encodeURIComponent(decodedSeller)}`)
+      const reviewShopName = shopData?.shopName || decodedSeller
+      if (!reviewShopName) return
+      const res  = await fetch(`${API_URL}/reviews/${encodeURIComponent(reviewShopName)}`)
       const data = await res.json()
       setReviews(data.reviews || [])
       setAvgRating(data.avgRating || 0)
     } catch { /* ignore */ }
-  }, [decodedSeller])
+  }, [shopData?.shopName, decodedSeller])
 
   useEffect(() => { fetchReviews() }, [fetchReviews])
 
@@ -232,7 +237,7 @@ export default function SellerStore() {
       const res = await fetch(`${API_URL}/reviews`, {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sellerName: decodedSeller, ...form }),
+        body: JSON.stringify({ sellerName: shopData?.shopName || decodedSeller, ...form }),
       })
       if (!res.ok) throw new Error()
       setForm({ userName: '', rating: 0, comment: '' })
@@ -247,17 +252,17 @@ export default function SellerStore() {
   }
 
   return (
-    <div className="py-6 bg-[#f9fafb] min-h-screen">
+    <div className="py-6 sm:py-10 bg-[#f5f8fa] min-h-screen">
       <Container>
 
         {/* Breadcrumb */}
         <div className="flex items-center justify-between mb-5">
-          <h1 className="text-xl font-bold text-[#1f2937]">Seller Store</h1>
-          <Breadcrumb items={[{ label: 'Sellers', href: '/seller' }, { label: decodedSeller }]} />
+          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#073b4c]">Explore the shop</h1>
+          <Breadcrumb items={[{ label: 'Sellers', href: '/seller' }, { label: shopData?.shopName || decodedSeller || 'Shop' }]} />
         </div>
 
         {/* Seller banner */}
-        <div className="bg-white border border-[#e5e7eb] rounded-lg p-6 flex flex-col sm:flex-row items-center gap-5 mb-6">
+        <div className="bg-gradient-to-br from-white via-white to-[#eaf7fb] border border-[#dce9ee] rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row items-center gap-5 mb-6 shadow-sm">
           <div
             className="w-20 h-20 rounded-full flex items-center justify-center text-white text-3xl font-bold flex-shrink-0"
             style={{ backgroundColor: meta.color }}
@@ -266,7 +271,7 @@ export default function SellerStore() {
           </div>
           <div className="flex-1 text-center sm:text-left">
             <h2 className="text-xl font-bold text-[#1f2937] flex items-center gap-2 justify-center sm:justify-start">
-              {decodedSeller}
+              {shopData?.shopName || decodedSeller}
               <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-[#0080FF]" viewBox="0 0 20 20" fill="currentColor">
                 <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
               </svg>
@@ -299,7 +304,7 @@ export default function SellerStore() {
         </div>
 
         {/* Products section */}
-        <div className="bg-white border border-[#e5e7eb] rounded-lg p-5 mb-6">
+        <div className="bg-white border border-[#e5e7eb] rounded-2xl p-5 sm:p-6 mb-6 shadow-sm">
           <div className="flex items-center justify-between flex-wrap gap-3 mb-4">
             <h3 className="text-base font-bold text-[#1f2937]">Products</h3>
             <select

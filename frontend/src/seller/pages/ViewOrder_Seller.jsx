@@ -119,10 +119,11 @@ export default function ViewOrder_Seller() {
   const sellerName   = order.items?.find(i => i.seller && i.seller.trim() !== '')?.seller || 'In House Product'
 
   const originalTotal = (order.items || []).reduce((s, i) => s + (i.originalPrice || i.price || 0) * (i.qty || 1), 0)
-  const discountTotal = originalTotal - (order.totalAmount || 0)
-  const taxAmount     = (order.totalAmount || 0) * 0.02
-  const shipping      = 5.00
-  const grandTotal    = (order.totalAmount || 0) + taxAmount + shipping
+  const itemSubtotal  = (order.items || []).reduce((s, i) => s + (i.price || 0) * (i.qty || 1), 0)
+  const discountTotal = originalTotal - itemSubtotal
+  const taxAmount     = itemSubtotal * 0.02
+  const shipping      = (order.deliverySelections || []).reduce((sum, delivery) => sum + Number(delivery.fee || 0), 0)
+  const grandTotal    = itemSubtotal + taxAmount + shipping
 
   const fmt = n => `$${Number(n).toFixed(2)}`
 
@@ -271,7 +272,7 @@ export default function ViewOrder_Seller() {
                       </td>
                       <td style={tdStyle}>{item.brand || '—'}</td>
                       <td style={tdStyle}>{item.category || '—'}</td>
-                      <td style={tdStyle}>{(order.deliveryType || 'home_delivery').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())}</td>
+                      <td style={tdStyle}>{(() => { const delivery = (order.deliverySelections || []).find(d => d.shopName === item.seller); return delivery ? <><strong>{delivery.method.replace(/_/g, ' ')}</strong><br /><small>{delivery.preferredDate ? fmtDate(delivery.preferredDate) : 'Date pending'} · {fmt(delivery.fee)}</small></> : (order.deliveryType || 'home_delivery').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) })()}</td>
                       <td style={{ ...tdStyle, textAlign: 'center' }}>{item.qty}</td>
                       <td style={{ ...tdStyle, textAlign: 'center' }}>{fmt(taxVal)}</td>
                       <td style={{ ...tdStyle, textAlign: 'right' }}>{fmt(lineTotal)}</td>

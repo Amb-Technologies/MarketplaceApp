@@ -77,6 +77,8 @@ export default function Checkout() {
   const { isLoggedIn, token, user } = useAuth()
 
   const [orderItems, setOrderItems] = useState([])
+  const [deliveryConfig, setDeliveryConfig] = useState({})
+  const [deliveryChoices, setDeliveryChoices] = useState({})
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
   const [orderSuccess, setOrderSuccess] = useState(false)
@@ -139,15 +141,48 @@ export default function Checkout() {
     }
   }, [isBuyNow])
 
+  useEffect(() => {
+    let active = true
+    const shopNames = [...new Set(orderItems.map(item => item.seller || '').filter(Boolean))]
+    if (!shopNames.length) return () => { active = false }
+    Promise.all(shopNames.map(async shopName => {
+      try {
+        const res = await fetch(`${API_URL}/sellers/by-shop/${encodeURIComponent(shopName)}`)
+        const data = await res.json()
+        return [shopName, data.success ? data.data.deliveryOptions : null]
+      } catch { return [shopName, null] }
+    })).then(entries => {
+      if (!active) return
+      const config = Object.fromEntries(entries)
+      setDeliveryConfig(prev => ({ ...prev, ...config }))
+      setDeliveryChoices(prev => {
+        const next = { ...prev }
+        for (const [shopName, options] of entries) {
+          const enabled = Object.entries(options || {}).find(([, value]) => value?.enabled)
+          next[shopName] = {
+            method: next[shopName]?.method || ({ courier: 'courier', dispatchRider: 'dispatch_rider', pickup: 'physical_pickup', doorstep: 'doorstep_delivery' }[enabled?.[0]] || 'courier'),
+            preferredDate: next[shopName]?.preferredDate || new Date(Date.now() + 86400000).toISOString().slice(0, 10),
+          }
+        }
+        return next
+      })
+    })
+    return () => { active = false }
+  }, [orderItems])
+
   // Compute totals using effective price
   const originalSubtotal = orderItems.reduce((s, i) => s + (i.price || 0) * (i.quantity || 1), 0)
   const subtotal  = orderItems.reduce((s, i) => s + calcEffectivePrice(i) * (i.quantity || 1), 0)
   const discount  = originalSubtotal - subtotal
   const tax       = subtotal * 0.02
-  const shipping  = 5.00
+  const deliveryFeeTotal = Object.entries(deliveryChoices).reduce((sum, [shopName, choice]) => {
+    const key = ({ courier: 'courier', dispatch_rider: 'dispatchRider', physical_pickup: 'pickup', doorstep_delivery: 'doorstep' })[choice.method]
+    return sum + Number(deliveryConfig[shopName]?.[key]?.fee || 0)
+  }, 0)
+  const shipping  = deliveryFeeTotal
   const total     = subtotal + tax + shipping
 
-  const fmt = n => n.toLocaleString('en-US', { minimumFractionDigits: 2 })
+  const fmt = n => Number(n || 0).toLocaleString('en-NG', { maximumFractionDigits: 0 })
   const pad = n => String(n).padStart(2, '0')
 
   const handleSubmit = async e => {
@@ -171,6 +206,8 @@ export default function Checkout() {
     if (!form.agree) { setSubmitError('Please agree to the terms and conditions.'); return }
     if (form.payment_option !== 'cash_on_delivery') { setSubmitError('Currently cash on delivery available only.'); return }
     if (orderItems.length === 0) { setSubmitError('No items to order.'); return }
+    const missingDelivery = sellers.find(shop => deliveryConfig[shop] && Object.values(deliveryConfig[shop]).some(option => option?.enabled) && (!deliveryChoices[shop]?.method || !deliveryChoices[shop]?.preferredDate))
+    if (missingDelivery) { setSubmitError(`Choose a delivery method and preferred date for ${missingDelivery}.`); return }
 
     setSubmitting(true)
     setSubmitError('')
@@ -202,6 +239,7 @@ export default function Checkout() {
         paymentMethod:  form.payment_option,
         additionalInfo: form.additional_info,
         deliveryType:   form.delivery_type,
+        deliverySelections: sellers.map(shopName => ({ shopName, ...(deliveryChoices[shopName] || {}) })),
       }
 
       const headers = { 'Content-Type': 'application/json' }
@@ -355,29 +393,28 @@ export default function Checkout() {
                             </ul>
                           </div>
                           <div className="md:w-1/2 mb-2">
-                            <h6 className="text-sm font-bold mt-3 mb-3 text-[#292933]">Choose Delivery Type</h6>
-                            <div className="flex gap-3 flex-wrap">
-                              {[{ value: 'home_delivery', label: 'Home Delivery' }, { value: 'pickup_point', label: 'Pickup Point' }].map(opt => (
-                                <label key={opt.value} className="cursor-pointer">
-                                  <input type="radio" name="shipping_type" value={opt.value}
-                                    checked={form.delivery_type === opt.value}
-                                    onChange={() => set('delivery_type', opt.value)} className="sr-only" />
-                                  <span className={`flex items-center gap-2 border px-4 py-3 transition-colors rounded ${
-                                    form.delivery_type === opt.value
-                                      ? 'border-[#0080FF] bg-blue-50' : 'border-[#e5e7eb] bg-white hover:border-[#0080FF]'
-                                  }`}>
-                                    <span className={`w-4 h-4 rounded-full border-2 flex-shrink-0 flex items-center justify-center ${
-                                      form.delivery_type === opt.value ? 'border-[#0080FF]' : 'border-[#d1d5db]'
-                                    }`}>
-                                      {form.delivery_type === opt.value && (
-                                        <span className="w-[8px] h-[8px] rounded-full bg-[#0080FF] block" />
-                                      )}
-                                    </span>
-                                    <span className="text-sm font-semibold text-[#292933] pl-2">{opt.label}</span>
-                                  </span>
+                            <h6 className="text-sm font-bold mt-3 mb-3 text-[#292933]">Choose delivery or pickup</h6>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                              {[
+                                { key: 'courier', value: 'courier', label: 'Courier' },
+                                { key: 'dispatchRider', value: 'dispatch_rider', label: 'Dispatch rider' },
+                                { key: 'pickup', value: 'physical_pickup', label: 'Physical pickup' },
+                                { key: 'doorstep', value: 'doorstep_delivery', label: 'Doorstep delivery' },
+                              ].filter(opt => deliveryConfig[seller]?.[opt.key]?.enabled).map(opt => {
+                                const selected = deliveryChoices[seller]?.method === opt.value
+                                const fee = Number(deliveryConfig[seller]?.[opt.key]?.fee || 0)
+                                return <label key={opt.value} className={`cursor-pointer rounded-lg border p-3 transition-colors ${selected ? 'border-[#0080FF] bg-blue-50' : 'border-[#e5e7eb] bg-white hover:border-[#0080FF]'}`}>
+                                  <input type="radio" name={`delivery-${seller}`} checked={selected} onChange={() => setDeliveryChoices(prev => ({ ...prev, [seller]: { ...prev[seller], method: opt.value } }))} className="sr-only" />
+                                  <span className="block text-sm font-semibold text-[#292933]">{opt.label}</span>
+                                  <span className="block text-xs text-[#64748b] mt-1">{fee === 0 ? 'Free' : `₦${fee.toLocaleString('en-NG')}`}</span>
                                 </label>
-                              ))}
+                              })}
                             </div>
+                            {deliveryConfig[seller] && !Object.values(deliveryConfig[seller]).some(option => option?.enabled) && <p className="text-xs text-rose-600">This shop has not enabled a delivery method yet. Contact the seller.</p>}
+                            {deliveryConfig[seller] && Object.values(deliveryConfig[seller]).some(option => option?.enabled) && <div className="mt-3 max-w-xs">
+                              <label className="block text-xs font-semibold text-[#475569] mb-1">Preferred delivery / pickup date</label>
+                              <input type="date" min={new Date(Date.now() + 86400000).toISOString().slice(0, 10)} value={deliveryChoices[seller]?.preferredDate || ''} onChange={e => setDeliveryChoices(prev => ({ ...prev, [seller]: { ...prev[seller], preferredDate: e.target.value } }))} className="w-full border border-[#d1d5db] rounded px-3 py-2 text-sm" />
+                            </div>}
                           </div>
                         </div>
                       </div>
@@ -503,7 +540,7 @@ export default function Checkout() {
                             <div className="min-w-0 flex-1">
                               <p className="text-[12px] text-[#374151] line-clamp-1">{item.title}</p>
                               <p className="text-[11px] text-[#9ca3af]">
-                                {item.quantity || 1} × ${fmt(effPrice)}
+                                {item.quantity || 1} × ₦${fmt(effPrice)}
                                 {effPrice < item.price && (
                                   <span className="line-through ml-1 text-[#d1d5db]">${fmt(item.price)}</span>
                                 )}
@@ -521,25 +558,25 @@ export default function Checkout() {
                         <td className="text-sm text-[#292933] py-1 pb-2 font-normal">
                           Subtotal ({pad(orderItems.length)} Products)
                         </td>
-                        <td className="text-right text-sm text-[#292933] py-1 pb-2 whitespace-nowrap">${fmt(originalSubtotal)}</td>
+                        <td className="text-right text-sm text-[#292933] py-1 pb-2 whitespace-nowrap">₦${fmt(originalSubtotal)}</td>
                       </tr>
                       {discount > 0 && (
                         <tr>
                           <td className="text-sm text-[#292933] py-1 pb-2 font-normal">Discount</td>
-                          <td className="text-right text-sm text-[#19c553] py-1 pb-2 whitespace-nowrap">-${fmt(discount)}</td>
+                          <td className="text-right text-sm text-[#19c553] py-1 pb-2 whitespace-nowrap">-₦${fmt(discount)}</td>
                         </tr>
                       )}
                       <tr>
                         <td className="text-sm text-[#292933] py-1 pb-2 font-normal">Tax (2%)</td>
-                        <td className="text-right text-sm text-[#292933] py-1 pb-2 whitespace-nowrap">${fmt(tax)}</td>
+                        <td className="text-right text-sm text-[#292933] py-1 pb-2 whitespace-nowrap">₦${fmt(tax)}</td>
                       </tr>
                       <tr>
                         <td className="text-sm text-[#292933] py-1 pb-2 font-normal">Shipping Charge</td>
-                        <td className="text-right text-sm text-[#292933] py-1 pb-2 whitespace-nowrap">${fmt(shipping)}</td>
+                        <td className="text-right text-sm text-[#292933] py-1 pb-2 whitespace-nowrap">₦${fmt(shipping)}</td>
                       </tr>
                       <tr className="border-t border-[#e5e7eb]">
                         <td className="text-sm font-bold text-[#292933] pt-3 uppercase">TOTAL</td>
-                        <td className="text-right text-base font-bold text-[#0080FF] pt-3">${fmt(total)}</td>
+                        <td className="text-right text-base font-bold text-[#0080FF] pt-3">₦${fmt(total)}</td>
                       </tr>
                     </tbody>
                   </table>

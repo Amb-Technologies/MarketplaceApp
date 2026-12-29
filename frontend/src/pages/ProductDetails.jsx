@@ -361,9 +361,9 @@ export default function ProductDetails() {
               {/* Price — show discounted price if from flash sale or product discount */}
               <div className="mb-2 flex items-center gap-2">
                 {hasDiscount && (
-                  <del className="text-[18px] text-[#9ca3af] font-normal">${fmt(product.price)}</del>
+                  <del className="text-[18px] text-[#9ca3af] font-normal">₦{fmt(product.price)}</del>
                 )}
-                <span className="text-[26px] font-bold text-[#292933]">${fmt(effectivePrice)}</span>
+                <span className="text-[26px] font-bold text-[#292933]">₦{fmt(effectivePrice)}</span>
                 {hasFlashDiscount && (
                   <span className="text-[12px] bg-[#0080FF] text-white font-bold px-2 py-0.5 rounded-sm">
                     Flash Sale
@@ -371,7 +371,7 @@ export default function ProductDetails() {
                 )}
                 {hasProductDiscount && !hasFlashDiscount && (
                   <span className="text-[12px] bg-[#0080FF] text-white font-bold px-2 py-0.5 rounded-sm">
-                    {product.discountType === 'percent' ? `${product.discount}% Off` : `$${fmt(product.discount)} Off`}
+                    {product.discountType === 'percent' ? `${product.discount}% Off` : `₦${fmt(product.discount)} Off`}
                   </span>
                 )}
               </div>
@@ -579,7 +579,7 @@ export default function ProductDetails() {
                   <p><strong>Category:</strong> {product.category}</p>
                   <p><strong>SubCategory:</strong> {product.subCategory}</p>
                   <p><strong>Brand:</strong> {product.brand}</p>
-                  <p><strong>Price:</strong> ${fmt(effectivePrice)}</p>
+                  <p><strong>Price:</strong> ₦{fmt(effectivePrice)}</p>
                   <p><strong>Condition:</strong> {product.Product_Condition || 'New'}</p>
                   {product.Location && <p><strong>Location:</strong> {product.Location}</p>}
                 </div>
@@ -607,7 +607,7 @@ export default function ProductDetails() {
                       <p className="text-[12px] text-[#374151] line-clamp-2 leading-tight mb-1 group-hover:text-[#0080FF] transition-colors">
                         {p.title}
                       </p>
-                      <p className="text-[13px] font-bold text-[#292933]">${fmt(p.price)}</p>
+                      <p className="text-[13px] font-bold text-[#292933]">₦{fmt(p.price)}</p>
                     </div>
                   ))}
                 </div>
