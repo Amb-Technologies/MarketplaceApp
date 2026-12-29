@@ -104,9 +104,9 @@ function ProductCardWithBadge({ product, showBadge = true }) {
         </div>
         <div className="p-3">
           <p className="text-[13px] font-medium text-[#374151] line-clamp-2 min-h-[40px]">{product.title}</p>
-          <p className="text-[15px] font-bold text-[#111827] mt-1">${typeof product.price === 'number' ? product.price.toFixed(2) : product.price}</p>
+          <p className="text-[15px] font-bold text-[#111827] mt-1">₦{typeof product.price === 'number' ? product.price.toLocaleString('en-NG') : product.price}</p>
           {product.oldPrice && (
-            <p className="text-[11px] text-[#9ca3af] line-through">${typeof product.oldPrice === 'number' ? product.oldPrice.toFixed(2) : product.oldPrice}</p>
+            <p className="text-[11px] text-[#9ca3af] line-through">₦{typeof product.oldPrice === 'number' ? product.oldPrice.toLocaleString('en-NG') : product.oldPrice}</p>
           )}
         </div>
       </div>
@@ -198,11 +198,11 @@ function FeaturedProductItem({ p, navigate }) {
           {p.title}
         </p>
         <p className="text-[13px] font-bold text-[#111827] mt-0.5">
-          ${typeof p.price === 'number' ? p.price.toFixed(2) : p.price}
+          ₦{typeof p.price === 'number' ? p.price.toLocaleString('en-NG') : p.price}
         </p>
         {p.oldPrice && (
           <p className="text-[10px] text-[#9ca3af] line-through">
-            ${typeof p.oldPrice === 'number' ? p.oldPrice.toFixed(2) : p.oldPrice}
+            ₦{typeof p.oldPrice === 'number' ? p.oldPrice.toLocaleString('en-NG') : p.oldPrice}
           </p>
         )}
       </div>
@@ -231,7 +231,7 @@ function ClassifiedAdCard({ item, navigate }) {
       </div>
       <div className="text-center mt-1.5">
         <p className="text-[11px] font-normal text-[#374151] line-clamp-2 leading-tight mb-1">{item.title}</p>
-        <p className="text-[13px] font-bold text-[#111827]">${typeof item.price === 'number' ? item.price.toFixed(2) : item.price}</p>
+        <p className="text-[13px] font-bold text-[#111827]">₦{typeof item.price === 'number' ? item.price.toLocaleString('en-NG') : item.price}</p>
       </div>
     </div>
   )
@@ -259,7 +259,7 @@ function PreOrderCard({ p, navigate }) {
         </div>
       </div>
       <p className="text-[11px] text-[#4b5563] line-clamp-2 leading-tight">{p.title}</p>
-      <p className="text-[13px] font-bold text-[#111827] mt-1">${typeof p.price === 'number' ? p.price.toFixed(2) : p.price}</p>
+      <p className="text-[13px] font-bold text-[#111827] mt-1">₦{typeof p.price === 'number' ? p.price.toLocaleString('en-NG') : p.price}</p>
     </div>
   )
 }
@@ -557,7 +557,7 @@ export default function Home() {
                             onError={e => { e.target.src = PH }} />
                         </div>
                         <p className="text-[13px] font-medium text-[#374151] line-clamp-2">{item.title}</p>
-                        <p className="text-[14px] font-bold text-[#111827] mt-1">${typeof item.price === 'number' ? item.price.toFixed(2) : item.price}</p>
+                        <p className="text-[14px] font-bold text-[#111827] mt-1">₦{typeof item.price === 'number' ? item.price.toLocaleString('en-NG') : item.price}</p>
                         <button className="mt-2 w-full bg-[#0080FF] text-white text-[12px] py-1.5 rounded hover:bg-blue-600 transition-colors font-medium">
                           Bid Now
                         </button>
