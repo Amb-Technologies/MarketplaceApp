@@ -20,9 +20,9 @@ async function validateDeliverySelections(items, requested = []) {
     if (!seller) continue;
     if (!seller.shopProfiles?.length) {
       const names = seller.shops?.length ? seller.shops : [seller.shopName];
-      seller.shopProfiles = names.map(name => ({
+      seller.shopProfiles = names.map((name, index) => ({
         name,
-        slug: `${String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48)}-${String(seller._id).slice(-6)}`,
+        slug: `${String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48)}-${String(seller._id).slice(-6)}-${index + 1}`,
       }));
       await seller.save();
     }
