@@ -175,10 +175,14 @@ export default function Checkout() {
   const subtotal  = orderItems.reduce((s, i) => s + calcEffectivePrice(i) * (i.quantity || 1), 0)
   const discount  = originalSubtotal - subtotal
   const tax       = subtotal * 0.02
-  const shipping  = 5.00
+  const deliveryFeeTotal = Object.entries(deliveryChoices).reduce((sum, [shopName, choice]) => {
+    const key = ({ courier: 'courier', dispatch_rider: 'dispatchRider', physical_pickup: 'pickup', doorstep_delivery: 'doorstep' })[choice.method]
+    return sum + Number(deliveryConfig[shopName]?.[key]?.fee || 0)
+  }, 0)
+  const shipping  = deliveryFeeTotal
   const total     = subtotal + tax + shipping
 
-  const fmt = n => n.toLocaleString('en-US', { minimumFractionDigits: 2 })
+  const fmt = n => Number(n || 0).toLocaleString('en-NG', { maximumFractionDigits: 0 })
   const pad = n => String(n).padStart(2, '0')
 
   const handleSubmit = async e => {
@@ -202,6 +206,8 @@ export default function Checkout() {
     if (!form.agree) { setSubmitError('Please agree to the terms and conditions.'); return }
     if (form.payment_option !== 'cash_on_delivery') { setSubmitError('Currently cash on delivery available only.'); return }
     if (orderItems.length === 0) { setSubmitError('No items to order.'); return }
+    const missingDelivery = sellers.find(shop => deliveryConfig[shop] && Object.values(deliveryConfig[shop]).some(option => option?.enabled) && (!deliveryChoices[shop]?.method || !deliveryChoices[shop]?.preferredDate))
+    if (missingDelivery) { setSubmitError(`Choose a delivery method and preferred date for ${missingDelivery}.`); return }
 
     setSubmitting(true)
     setSubmitError('')
@@ -534,7 +540,7 @@ export default function Checkout() {
                             <div className="min-w-0 flex-1">
                               <p className="text-[12px] text-[#374151] line-clamp-1">{item.title}</p>
                               <p className="text-[11px] text-[#9ca3af]">
-                                {item.quantity || 1} × ${fmt(effPrice)}
+                                {item.quantity || 1} × ₦${fmt(effPrice)}
                                 {effPrice < item.price && (
                                   <span className="line-through ml-1 text-[#d1d5db]">${fmt(item.price)}</span>
                                 )}
@@ -552,25 +558,25 @@ export default function Checkout() {
                         <td className="text-sm text-[#292933] py-1 pb-2 font-normal">
                           Subtotal ({pad(orderItems.length)} Products)
                         </td>
-                        <td className="text-right text-sm text-[#292933] py-1 pb-2 whitespace-nowrap">${fmt(originalSubtotal)}</td>
+                        <td className="text-right text-sm text-[#292933] py-1 pb-2 whitespace-nowrap">₦${fmt(originalSubtotal)}</td>
                       </tr>
                       {discount > 0 && (
                         <tr>
                           <td className="text-sm text-[#292933] py-1 pb-2 font-normal">Discount</td>
-                          <td className="text-right text-sm text-[#19c553] py-1 pb-2 whitespace-nowrap">-${fmt(discount)}</td>
+                          <td className="text-right text-sm text-[#19c553] py-1 pb-2 whitespace-nowrap">-₦${fmt(discount)}</td>
                         </tr>
                       )}
                       <tr>
                         <td className="text-sm text-[#292933] py-1 pb-2 font-normal">Tax (2%)</td>
-                        <td className="text-right text-sm text-[#292933] py-1 pb-2 whitespace-nowrap">${fmt(tax)}</td>
+                        <td className="text-right text-sm text-[#292933] py-1 pb-2 whitespace-nowrap">₦${fmt(tax)}</td>
                       </tr>
                       <tr>
                         <td className="text-sm text-[#292933] py-1 pb-2 font-normal">Shipping Charge</td>
-                        <td className="text-right text-sm text-[#292933] py-1 pb-2 whitespace-nowrap">${fmt(shipping)}</td>
+                        <td className="text-right text-sm text-[#292933] py-1 pb-2 whitespace-nowrap">₦${fmt(shipping)}</td>
                       </tr>
                       <tr className="border-t border-[#e5e7eb]">
                         <td className="text-sm font-bold text-[#292933] pt-3 uppercase">TOTAL</td>
-                        <td className="text-right text-base font-bold text-[#0080FF] pt-3">${fmt(total)}</td>
+                        <td className="text-right text-base font-bold text-[#0080FF] pt-3">₦${fmt(total)}</td>
                       </tr>
                     </tbody>
                   </table>
