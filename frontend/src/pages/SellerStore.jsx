@@ -258,7 +258,7 @@ export default function SellerStore() {
         {/* Breadcrumb */}
         <div className="flex items-center justify-between mb-5">
           <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#073b4c]">Explore the shop</h1>
-          <Breadcrumb items={[{ label: 'Sellers', href: '/seller' }, { label: decodedSeller }]} />
+          <Breadcrumb items={[{ label: 'Sellers', href: '/seller' }, { label: shopData?.shopName || decodedSeller || 'Shop' }]} />
         </div>
 
         {/* Seller banner */}
