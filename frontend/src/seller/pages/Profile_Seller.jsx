@@ -76,6 +76,8 @@ export default function Profile_Seller() {
 
   const [profile, setProfile]       = useState({ fullName: '', email: '', phone: '', avatar: '', shopName: '' })
   const [shops, setShops] = useState([])
+  const [shopProfiles, setShopProfiles] = useState([])
+  const [deliveryDraft, setDeliveryDraft] = useState({ courier: { enabled: true, fee: 0 }, dispatchRider: { enabled: true, fee: 0 }, pickup: { enabled: true, fee: 0 }, doorstep: { enabled: true, fee: 0 } })
   const [newShopName, setNewShopName] = useState('')
   const [shopMsg, setShopMsg] = useState(null)
   const [savingShop, setSavingShop] = useState(false)
@@ -142,7 +144,7 @@ export default function Profile_Seller() {
     if (!token) return
     fetch(`${API_URL}/sellers/shops`, { headers: getAuthHeader(token) })
       .then(res => res.json())
-      .then(data => { if (data.success) setShops(data.data.shops || []) })
+      .then(data => { if (data.success) { setShops(data.data.shops || []); setShopProfiles(data.data.shopProfiles || []); const active = (data.data.shopProfiles || []).find(s => s.name === (data.data.activeShop || profile.shopName)); if (active?.deliveryOptions) setDeliveryDraft(active.deliveryOptions) } })
       .catch(() => {})
   }, [token])
 
@@ -159,6 +161,7 @@ export default function Profile_Seller() {
       const data = await res.json()
       if (!res.ok || !data.success) throw new Error(data.message || 'Could not create shop')
       setShops(data.data.shops || [])
+      setShopProfiles(data.data.shopProfiles || [])
       setNewShopName('')
       setShopMsg({ type: 'success', text: 'Your second shop has been created.' })
     } catch (err) { setShopMsg({ type: 'error', text: err.message }) }
@@ -177,8 +180,26 @@ export default function Profile_Seller() {
       const data = await res.json()
       if (!res.ok || !data.success) throw new Error(data.message || 'Could not switch shop')
       setProfile(prev => ({ ...prev, shopName }))
+      const activeProfile = shopProfiles.find(s => s.name === shopName)
+      if (activeProfile?.deliveryOptions) setDeliveryDraft(activeProfile.deliveryOptions)
       login(data.token, { ...user, shopName }, role)
       setShopMsg({ type: 'success', text: `Now managing ${shopName}.` })
+    } catch (err) { setShopMsg({ type: 'error', text: err.message }) }
+    finally { setSavingShop(false) }
+  }
+
+  const saveDeliverySettings = async () => {
+    setSavingShop(true); setShopMsg(null)
+    try {
+      const res = await fetch(`${API_URL}/sellers/shops/delivery`, {
+        method: 'PATCH',
+        headers: { ...getAuthHeader(token), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ shopName: profile.shopName, deliveryOptions: deliveryDraft }),
+      })
+      const data = await res.json()
+      if (!res.ok || !data.success) throw new Error(data.message || 'Could not save delivery settings')
+      setShopProfiles(prev => prev.map(shop => shop.name === profile.shopName ? { ...shop, deliveryOptions: data.data.deliveryOptions } : shop))
+      setShopMsg({ type: 'success', text: 'Delivery options and fees saved.' })
     } catch (err) { setShopMsg({ type: 'error', text: err.message }) }
     finally { setSavingShop(false) }
   }
@@ -402,16 +423,23 @@ export default function Profile_Seller() {
           <SectionCard title="My Shops">
             <Alert msg={shopMsg} />
             <p className="text-[12px] text-[#6b6680] mb-3">Your account can manage up to 2 shops at the current account level.</p>
-            <div className="flex flex-col gap-2 mb-4">
-              {shops.map((shop) => (
-                <div key={shop} className="flex items-center justify-between gap-3 border border-[#e4e3ee] rounded-[5px] px-3 py-2">
-                  <span className="text-[12px] font-medium text-[#2E294E]">{shop}{shop === profile.shopName ? ' (Active)' : ''}</span>
-                  {shop !== profile.shopName && (
-                    <button type="button" disabled={savingShop} onClick={() => handleSwitchShop(shop)}
-                      className="h-[30px] px-3 rounded-[4px] border border-[#2E294E] text-[#2E294E] text-[11px] font-semibold disabled:opacity-50">Switch to shop</button>
-                  )}
-                </div>
-              ))}
+            <div className="flex flex-col gap-3 mb-4">
+              {shops.map((shop) => {
+                const publicShop = shopProfiles.find(item => item.name === shop)
+                const shareUrl = publicShop?.slug ? `${window.location.origin}/shop/${publicShop.slug}` : ''
+                return (
+                  <div key={shop} className="border border-[#e4e3ee] rounded-lg px-3 py-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[12px] font-semibold text-[#2E294E]">{shop}{shop === profile.shopName ? ' · Active' : ''}</span>
+                      {shop !== profile.shopName && <button type="button" disabled={savingShop} onClick={() => handleSwitchShop(shop)} className="h-[30px] px-3 rounded-[4px] border border-[#2E294E] text-[#2E294E] text-[11px] font-semibold disabled:opacity-50">Manage shop</button>}
+                    </div>
+                    {shareUrl && <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <a href={shareUrl} target="_blank" rel="noreferrer" className="text-[11px] text-[#0878d1] underline break-all">{shareUrl}</a>
+                      <button type="button" onClick={() => navigator.clipboard?.writeText(shareUrl)} className="text-[10px] font-semibold px-2 py-1 rounded border border-[#d9e2ef] text-[#2E294E]">Copy link</button>
+                    </div>}
+                  </div>
+                )
+              })}
             </div>
             {shops.length < 2 ? (
               <div className="flex flex-col sm:flex-row gap-2">
@@ -421,6 +449,30 @@ export default function Profile_Seller() {
                 <PrimaryBtn saving={savingShop} onClick={handleCreateShop} label="Create Shop" />
               </div>
             ) : <p className="text-[11px] text-[#1a7a45] m-0">You have reached your current 2-shop limit.</p>}
+            <div className="mt-4 pt-4 border-t border-[#eeedf6]">
+              <h3 className="text-[12px] font-semibold text-[#2E294E] mb-1">Delivery methods for {profile.shopName}</h3>
+              <p className="text-[11px] text-[#8b879c] mb-3">Enable the methods this shop offers and set the fee in naira. Physical pickup can be free.</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {[
+                  ['courier', 'Courier'],
+                  ['dispatchRider', 'Dispatch rider'],
+                  ['pickup', 'Physical pickup'],
+                  ['doorstep', 'Doorstep delivery'],
+                ].map(([key, label]) => (
+                  <div key={key} className="rounded-md border border-[#e4e3ee] p-3">
+                    <label className="flex items-center gap-2 text-[12px] font-semibold text-[#2E294E]">
+                      <input type="checkbox" checked={!!deliveryDraft[key]?.enabled} onChange={e => setDeliveryDraft(prev => ({ ...prev, [key]: { ...prev[key], enabled: e.target.checked } }))} />
+                      {label}
+                    </label>
+                    <div className="mt-2">
+                      <label className="block text-[10px] text-[#8b879c] mb-1">Fee (₦)</label>
+                      <input type="number" min="0" value={deliveryDraft[key]?.fee ?? 0} onChange={e => setDeliveryDraft(prev => ({ ...prev, [key]: { ...prev[key], fee: Number(e.target.value) } }))} className="w-full h-8 px-2 border border-[#dddbe8] rounded text-[12px]" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="flex justify-end mt-3"><PrimaryBtn saving={savingShop} onClick={saveDeliverySettings} label="Save Delivery Settings" /></div>
+            </div>
           </SectionCard>
 
           {/* Change Email */}
