@@ -43,6 +43,12 @@ const orderSchema = new mongoose.Schema({
   paymentMethod:  { type: String, default: 'cash_on_delivery' },
   additionalInfo: { type: String, default: '' },
   deliveryType:   { type: String, default: 'home_delivery' },
+  deliverySelections: [{
+    shopName: { type: String, required: true },
+    method: { type: String, enum: ['courier', 'dispatch_rider', 'physical_pickup', 'doorstep_delivery'], required: true },
+    fee: { type: Number, min: 0, default: 0 },
+    preferredDate: { type: Date, default: null },
+  }],
 }, { timestamps: true });
 
 export default mongoose.model('Order', orderSchema);
