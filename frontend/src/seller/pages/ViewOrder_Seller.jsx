@@ -119,10 +119,11 @@ export default function ViewOrder_Seller() {
   const sellerName   = order.items?.find(i => i.seller && i.seller.trim() !== '')?.seller || 'In House Product'
 
   const originalTotal = (order.items || []).reduce((s, i) => s + (i.originalPrice || i.price || 0) * (i.qty || 1), 0)
-  const discountTotal = originalTotal - (order.totalAmount || 0)
-  const taxAmount     = (order.totalAmount || 0) * 0.02
+  const itemSubtotal  = (order.items || []).reduce((s, i) => s + (i.price || 0) * (i.qty || 1), 0)
+  const discountTotal = originalTotal - itemSubtotal
+  const taxAmount     = itemSubtotal * 0.02
   const shipping      = (order.deliverySelections || []).reduce((sum, delivery) => sum + Number(delivery.fee || 0), 0)
-  const grandTotal    = (order.totalAmount || 0) + taxAmount + shipping
+  const grandTotal    = itemSubtotal + taxAmount + shipping
 
   const fmt = n => `$${Number(n).toFixed(2)}`
 
