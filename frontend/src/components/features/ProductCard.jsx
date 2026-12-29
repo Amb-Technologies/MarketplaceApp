@@ -34,7 +34,7 @@ export default function ProductCard({ product }) {
 
   return (
     <div
-      className="product-card bg-white border border-gray-100 rounded p-2 group cursor-pointer hover:shadow-md transition-shadow"
+      className="product-card bg-white border border-slate-100 rounded-xl p-2.5 sm:p-3 group cursor-pointer hover:-translate-y-1 hover:shadow-lg transition-all duration-300"
       onClick={() => navigate(`/product/${_id || id}`)}
     >
       <div className="relative overflow-hidden mb-2">
@@ -47,7 +47,7 @@ export default function ProductCard({ product }) {
             {badge}
           </span>
         )}
-        <div className="aspect-square overflow-hidden bg-gray-50 rounded">
+        <div className="aspect-square overflow-hidden bg-slate-50 rounded-lg">
           <img
             src={productImage}
             alt={productName}
@@ -74,11 +74,11 @@ export default function ProductCard({ product }) {
         )}
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-[13px] font-bold text-gray-900">
-            ${typeof price === 'number' ? price.toFixed(2) : price}
+            ₦{typeof price === 'number' ? price.toLocaleString('en-NG') : price}
           </span>
           {originalPrice && (
             <span className="text-[11px] text-gray-400 line-through">
-              ${typeof originalPrice === 'number' ? originalPrice.toFixed(2) : originalPrice}
+              ₦{typeof originalPrice === 'number' ? originalPrice.toLocaleString('en-NG') : originalPrice}
             </span>
           )}
         </div>
