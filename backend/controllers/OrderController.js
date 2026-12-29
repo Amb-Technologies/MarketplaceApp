@@ -122,6 +122,7 @@ export const placeOrder = async (req, res) => {
       try { await Product.findByIdAndUpdate(reserved.productId, { $inc: { stockCount: reserved.qty } }); }
       catch (rollbackError) { console.error('Stock rollback failed:', rollbackError); }
     }
+    if (/Choose a delivery method|not available from|valid delivery or pickup date/.test(err.message || '')) return res.status(400).json({ success: false, message: err.message });
     console.error('placeOrder error:', err);
     res.status(500).json({ success: false, message: 'Unable to place order' });
   }
@@ -206,6 +207,7 @@ export const placeGuestOrder = async (req, res) => {
       try { await Product.findByIdAndUpdate(reserved.productId, { $inc: { stockCount: reserved.qty } }); }
       catch (rollbackError) { console.error('Guest stock rollback failed:', rollbackError); }
     }
+    if (/Choose a delivery method|not available from|valid delivery or pickup date/.test(err.message || '')) return res.status(400).json({ success: false, message: err.message });
     console.error('placeGuestOrder error:', err);
     return res.status(500).json({ success: false, message: 'Unable to place order' });
   }
