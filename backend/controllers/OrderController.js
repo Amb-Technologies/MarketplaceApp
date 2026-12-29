@@ -40,6 +40,22 @@ async function validateDeliverySelections(items, requested = []) {
   return resolved;
 }
 
+async function notifyShopSellers(order, deliveries) {
+  for (const delivery of deliveries) {
+    await Seller.updateOne(
+      { $or: [{ shopName: delivery.shopName }, { shops: delivery.shopName }, { 'shopProfiles.name': delivery.shopName }] },
+      { $push: { notifications: { $each: [{
+        title: 'New order received',
+        message: `New order for ${delivery.shopName}. Review the order and delivery date.`,
+        orderId: order._id,
+        shopName: delivery.shopName,
+        read: false,
+        createdAt: new Date(),
+      }], $slice: -50 } } }
+    );
+  }
+}
+
 // POST /api/orders
 export const placeOrder = async (req, res) => {
   const reservedStock = [];
@@ -116,6 +132,7 @@ export const placeOrder = async (req, res) => {
       deliverySelections: resolvedDeliveries,
     });
 
+    await notifyShopSellers(order, resolvedDeliveries);
     res.status(201).json({ success: true, data: order });
   } catch (err) {
     for (const reserved of reservedStock) {
@@ -201,6 +218,7 @@ export const placeGuestOrder = async (req, res) => {
       deliveryType: ['home_delivery', 'pickup_point'].includes(deliveryType) ? deliveryType : 'home_delivery',
       deliverySelections: resolvedDeliveries,
     });
+    await notifyShopSellers(order, resolvedDeliveries);
     return res.status(201).json({ success: true, data: order, guest: true });
   } catch (err) {
     for (const reserved of reservedStock) {
