@@ -118,6 +118,26 @@ router.patch('/shops/active', verifyToken, requireSeller, async (req, res) => {
   }
 });
 
+router.get('/notifications', verifyToken, requireSeller, async (req, res) => {
+  try {
+    const seller = await Seller.findById(req.user.id).select('notifications');
+    if (!seller) return res.status(404).json({ success: false, message: 'Seller not found' });
+    const notifications = [...(seller.notifications || [])].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 30);
+    return res.json({ success: true, data: { notifications, unreadCount: notifications.filter(item => !item.read).length } });
+  } catch {
+    return res.status(500).json({ success: false, message: 'Unable to load notifications' });
+  }
+});
+
+router.patch('/notifications/read', verifyToken, requireSeller, async (req, res) => {
+  try {
+    await Seller.updateOne({ _id: req.user.id }, { $set: { 'notifications.$[].read': true } });
+    return res.json({ success: true });
+  } catch {
+    return res.status(500).json({ success: false, message: 'Unable to update notifications' });
+  }
+});
+
 router.get('/', async (req, res) => {
   try {
     const sellers = await Seller.find({ isVerified: true }).select('shopName fullName').sort({ shopName: 1 });
