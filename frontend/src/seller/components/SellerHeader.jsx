@@ -7,6 +7,7 @@ const FLAG_BD = '/flags/bd.svg'
 const FLAG_SA = '/flags/sa.svg'
 
 const AVATAR_PLACEHOLDER = '/vendo-icon.svg'
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
 
 const IconHamburger = () => (
   <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 448 512" fill="#717580">
@@ -33,16 +34,39 @@ function useOutsideClose(setOpen) {
 export default function SellerHeader({ onToggleSidebar }) {
   const [langOpen, setLangOpen] = useState(false)
   const [userOpen, setUserOpen] = useState(false)
+  const [unreadNotifications, setUnreadNotifications] = useState(0)
 
   const langRef = useOutsideClose(setLangOpen)
   const userRef = useOutsideClose(setUserOpen)
 
-  const { user, logout } = useAuth()
+  const { user, logout, token } = useAuth()
   const navigate = useNavigate()
 
   const displayName = user?.fullName || 'Seller'
   const avatarSrc   = user?.avatar   || AVATAR_PLACEHOLDER
 
+  useEffect(() => {
+    if (!token) return
+    let mounted = true
+    const loadNotifications = async () => {
+      try {
+        const res = await fetch(`${API_URL}/sellers/notifications`, { headers: { Authorization: `Bearer ${token}` } })
+        const data = await res.json()
+        if (mounted && data.success) setUnreadNotifications(data.data.unreadCount || 0)
+      } catch { /* notifications are non-blocking */ }
+    }
+    loadNotifications()
+    const timer = setInterval(loadNotifications, 60000)
+    return () => { mounted = false; clearInterval(timer) }
+  }, [token])
+
+  const openNotifications = async () => {
+    setUnreadNotifications(0)
+    try {
+      await fetch(`${API_URL}/sellers/notifications/read`, { method: 'PATCH', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } })
+    } catch { /* orders remain accessible even if read status fails */ }
+    navigate('/seller/orders')
+  }
   const handleLogout = () => {
     setUserOpen(false)
     logout()
@@ -116,6 +140,14 @@ export default function SellerHeader({ onToggleSidebar }) {
             )}
           </div>
 
+          <button type="button" onClick={openNotifications} title="New order notifications" aria-label="Open order notifications"
+            className="relative ml-2 w-[36px] h-[36px] rounded-full flex items-center justify-center hover:bg-[#f1f1f4] transition-colors">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#52606d" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+              <path d="M10 21h4" />
+            </svg>
+            {unreadNotifications > 0 && <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center">{unreadNotifications > 9 ? '9+' : unreadNotifications}</span>}
+          </button>
           {/* User */}
           <div className="ml-2 flex items-center relative" ref={userRef}>
             <button
