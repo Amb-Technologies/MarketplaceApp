@@ -17,9 +17,11 @@ async function validateDeliverySelections(items, requested = []) {
   const resolved = [];
   for (const shopName of shopNames) {
     const seller = await Seller.findOne({ $or: [
-      { $expr: { $eq: [{ $toLower: '$shopName' }, shopName.toLowerCase()] } },
-      { shops: { $regex: new RegExp('^' + shopName.replace(/[.*+?^${}()|[\\]\\]/g, '\\\\const seller = await Seller.findOne({ $expr: { $eq: [{ $toLower: '$shopName' }, shopName.toLowerCase()] } });') + '
-    if (!seller) continue; // Legacy in-house products do not have seller delivery settings.
+      { shopName },
+      { shops: shopName },
+      { 'shopProfiles.name': shopName },
+    ] });
+    if (!seller) continue;
     if (!seller.shopProfiles?.length) {
       const names = seller.shops?.length ? seller.shops : [seller.shopName];
       seller.shopProfiles = names.map(name => ({
