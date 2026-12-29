@@ -1,14 +1,51 @@
 import Order         from '../models/Order.js';
 import Product       from '../models/Product.js';
 import ProductReview from '../models/ProductReview.js';
+import Seller from '../models/Seller.js';
 
+
+const DELIVERY_METHODS = {
+  courier: 'courier',
+  dispatch_rider: 'dispatchRider',
+  physical_pickup: 'pickup',
+  doorstep_delivery: 'doorstep',
+};
+
+async function validateDeliverySelections(items, requested = []) {
+  const selections = Array.isArray(requested) ? requested : [];
+  const shopNames = [...new Set(items.map(item => String(item.seller || '').trim()).filter(Boolean))];
+  const resolved = [];
+  for (const shopName of shopNames) {
+    const seller = await Seller.findOne({ $expr: { $eq: [{ $toLower: '$shopName' }, shopName.toLowerCase()] } });
+    if (!seller) continue; // Legacy in-house products do not have seller delivery settings.
+    if (!seller.shopProfiles?.length) {
+      const names = seller.shops?.length ? seller.shops : [seller.shopName];
+      seller.shopProfiles = names.map(name => ({
+        name,
+        slug: `${String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48)}-${String(seller._id).slice(-6)}`,
+      }));
+      await seller.save();
+    }
+    const choice = selections.find(item => String(item.shopName || '').toLowerCase() === shopName.toLowerCase());
+    if (!choice) throw new Error(`Choose a delivery method for ${shopName}.`);
+    const config = seller.shopProfiles.find(item => item.name.toLowerCase() === shopName.toLowerCase())?.deliveryOptions;
+    const key = DELIVERY_METHODS[choice.method];
+    if (!key || !config?.[key]?.enabled) throw new Error(`That delivery method is not available from ${shopName}.`);
+    const preferredDate = new Date(choice.preferredDate);
+    if (!choice.preferredDate || Number.isNaN(preferredDate.getTime()) || preferredDate < new Date(new Date().toDateString())) {
+      throw new Error(`Choose a valid delivery or pickup date for ${shopName}.`);
+    }
+    resolved.push({ shopName, method: choice.method, fee: Number(config[key].fee || 0), preferredDate });
+  }
+  return resolved;
+}
 
 // POST /api/orders
 export const placeOrder = async (req, res) => {
   const reservedStock = [];
   try {
     const userId = req.user.id;
-    const { items, shippingAddress, paymentMethod, additionalInfo, deliveryType } = req.body;
+    const { items, shippingAddress, paymentMethod, additionalInfo, deliveryType, deliverySelections } = req.body;
 
     if (!Array.isArray(items) || items.length === 0 || items.length > 50)
       return res.status(400).json({ success: false, message: 'Order must contain between 1 and 50 items' });
@@ -52,7 +89,9 @@ export const placeOrder = async (req, res) => {
       reservedStock.push(item);
     }
 
-    const totalAmount = trustedItems.reduce((sum, item) => sum + item.price * item.qty, 0);
+    const resolvedDeliveries = await validateDeliverySelections(trustedItems, deliverySelections);
+    const deliveryTotal = resolvedDeliveries.reduce((sum, item) => sum + item.fee, 0);
+    const totalAmount = trustedItems.reduce((sum, item) => sum + item.price * item.qty, 0) + deliveryTotal;
     const safeAddress = shippingAddress && typeof shippingAddress === 'object' ? {
       name: String(shippingAddress.name || '').slice(0, 120),
       email: String(shippingAddress.email || '').slice(0, 160),
@@ -74,6 +113,7 @@ export const placeOrder = async (req, res) => {
       paymentMethod: ['cash_on_delivery'].includes(paymentMethod) ? paymentMethod : 'cash_on_delivery',
       additionalInfo:  typeof additionalInfo === 'string' ? additionalInfo.slice(0, 1000) : '',
       deliveryType:    ['home_delivery', 'pickup_point'].includes(deliveryType) ? deliveryType : 'home_delivery',
+      deliverySelections: resolvedDeliveries,
     });
 
     res.status(201).json({ success: true, data: order });
@@ -92,7 +132,7 @@ export const placeOrder = async (req, res) => {
 export const placeGuestOrder = async (req, res) => {
   const reservedStock = [];
   try {
-    const { items, shippingAddress, paymentMethod, additionalInfo, deliveryType } = req.body;
+    const { items, shippingAddress, paymentMethod, additionalInfo, deliveryType, deliverySelections } = req.body;
     if (!Array.isArray(items) || items.length === 0 || items.length > 50) {
       return res.status(400).json({ success: false, message: 'Order must contain between 1 and 50 items' });
     }
@@ -152,12 +192,15 @@ export const placeGuestOrder = async (req, res) => {
       reservedStock.push(item);
     }
 
-    const totalAmount = trustedItems.reduce((sum, item) => sum + item.price * item.qty, 0);
+    const resolvedDeliveries = await validateDeliverySelections(trustedItems, deliverySelections);
+    const deliveryTotal = resolvedDeliveries.reduce((sum, item) => sum + item.fee, 0);
+    const totalAmount = trustedItems.reduce((sum, item) => sum + item.price * item.qty, 0) + deliveryTotal;
     const order = await Order.create({
       items: trustedItems, totalAmount, status: 'pending', paymentStatus: 'unpaid',
       shippingAddress: guest, paymentMethod: 'cash_on_delivery',
       additionalInfo: typeof additionalInfo === 'string' ? additionalInfo.slice(0, 1000) : '',
       deliveryType: ['home_delivery', 'pickup_point'].includes(deliveryType) ? deliveryType : 'home_delivery',
+      deliverySelections: resolvedDeliveries,
     });
     return res.status(201).json({ success: true, data: order, guest: true });
   } catch (err) {
