@@ -16,6 +16,8 @@ import Brands from './pages/Brands'
 import Categories from './pages/Categories'
 import Seller from './pages/Seller'
 import Contact from './pages/Contact'
+import About from './pages/About'
+import SellerPolicy from './pages/SellerPolicy'
 import ProductDetails from './pages/ProductDetails'
 import CategoryProducts from './pages/CategoryProducts'
 import BlogDetails from './pages/BlogDetails'
@@ -300,6 +302,8 @@ function Layout() {
           <Route path="/categories"              element={<Categories />} />
           <Route path="/seller"                  element={<Seller />} />
           <Route path="/contact"                 element={<Contact />} />
+          <Route path="/about"                   element={<About />} />
+          <Route path="/seller-policy"           element={<SellerPolicy />} />
           <Route path="/product/:id"             element={<ProductDetails />} />
           <Route path="/category/:categoryName"  element={<CategoryProducts />} />
           <Route path="/blog/:id"                element={<BlogDetails />} />
