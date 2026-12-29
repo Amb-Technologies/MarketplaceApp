@@ -6,10 +6,10 @@ import { rateLimit } from '../middleware/rateLimit.js';
 
 const router = express.Router();
 
-const makeShopSlug = (name, sellerId) => {
+const makeShopSlug = (name, sellerId, sequence = 1) => {
   const base = String(name || 'shop').toLowerCase().normalize('NFKD')
     .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'shop';
-  return `${base}-${String(sellerId).slice(-6)}`;
+  return `${base}-${String(sellerId).slice(-6)}-${sequence}`;
 };
 
 const ensureShopProfiles = async (seller) => {
@@ -17,7 +17,7 @@ const ensureShopProfiles = async (seller) => {
   let changed = false;
   for (const name of seller.shops) {
     if (!seller.shopProfiles.some(shop => shop.name.toLowerCase() === name.toLowerCase())) {
-      seller.shopProfiles.push({ name, slug: makeShopSlug(name, seller._id) });
+      seller.shopProfiles.push({ name, slug: makeShopSlug(name, seller._id, seller.shops.indexOf(name) + 1) });
       changed = true;
     }
   }
@@ -86,7 +86,7 @@ router.post('/shops', verifyToken, requireSeller, async (req, res) => {
       return res.status(409).json({ success: false, message: 'You already own a shop with that name' });
     if (shops.length >= 2)
       return res.status(403).json({ success: false, message: 'Your account can currently create a maximum of 2 shops' });
-    const slug = makeShopSlug(shopName, seller._id);
+    const slug = makeShopSlug(shopName, seller._id, seller.shops.length + 1);
     const updated = await Seller.findOneAndUpdate(
       { _id: seller._id, $expr: { $lt: [{ $size: { $ifNull: ['$shops', []] } }, 2] } },
       { $addToSet: { shops: shopName }, $push: { shopProfiles: { name: shopName, slug } } },
