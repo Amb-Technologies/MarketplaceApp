@@ -192,7 +192,9 @@ export default function SellerStore() {
   /* fetch reviews */
   const fetchReviews = useCallback(async () => {
     try {
-      const res  = await fetch(`${API_URL}/reviews/${encodeURIComponent(decodedSeller)}`)
+      const reviewShopName = shopData?.shopName || decodedSeller
+      if (!reviewShopName) return
+      const res  = await fetch(`${API_URL}/reviews/${encodeURIComponent(reviewShopName)}`)
       const data = await res.json()
       setReviews(data.reviews || [])
       setAvgRating(data.avgRating || 0)
